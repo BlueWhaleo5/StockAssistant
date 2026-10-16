@@ -1,0 +1,21 @@
+# Môi trường
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Bí mật
+.env
+
+# Dữ liệu và kết quả sinh ra
+data/raw/*
+data/processed/*
+data/*.db
+models/*
+logs/*
+reports/*
+!**/.gitkeep
+
+# IDE
+.idea/

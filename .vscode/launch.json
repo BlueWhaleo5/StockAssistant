@@ -1,0 +1,58 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Kiểm tra nguồn dữ liệu",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.data.probe",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Cập nhật dữ liệu",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.data.fetch",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Kiểm tra chất lượng dữ liệu",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.data.quality",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Tạo đặc trưng",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.features.build",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Train mô hình",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.models.train",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Pipeline hằng ngày",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/daily_run.py",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Dashboard",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "streamlit",
+      "args": [
+        "run",
+        "dashboard/app.py"
+      ],
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

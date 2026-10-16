@@ -1,0 +1,40 @@
+# Cấu hình chính của StockAssistant. Mọi tham số nghiệp vụ đặt ở đây, không hardcode trong code.
+
+market:
+  symbols: [FPT, VCB, HPG, MWG, VNM]   # danh sách mã theo dõi
+  index: VNINDEX                       # chỉ số tham chiếu
+  start_date: "2018-01-01"             # ngày bắt đầu tải lịch sử
+  source: KBS                          # nguồn chính (KBS khớp lịch sử VN-Index tốt hơn)
+  fallback_source: VCI                 # nguồn dự phòng khi KBS lỗi
+  interval: 1D
+
+target:
+  horizon_days: 5          # dự đoán sau N phiên
+  threshold: 0.02          # nhãn = 1 nếu tăng hơn 2%
+
+costs:
+  fee_per_side: 0.0015     # phí giao dịch mỗi chiều (0,15%), chỉnh theo công ty chứng khoán
+  sell_tax: 0.001          # thuế bán 0,1%
+  min_hold_days: 2         # T+2: không bán trước 2 phiên
+
+validation:
+  train_years: 3
+  test_months: 6
+  step_months: 6
+
+model:
+  name: lightgbm
+  prob_threshold: 0.55     # xác suất tối thiểu để phát tín hiệu mua
+  random_state: 42
+
+schedule:
+  run_time: "15:30"        # giờ chạy pipeline hằng ngày (giờ Việt Nam)
+  timezone: Asia/Ho_Chi_Minh
+
+paths:
+  raw: data/raw
+  processed: data/processed
+  models: models
+  reports: reports
+  logs: logs
+  database: data/stock.db
