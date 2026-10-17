@@ -12,7 +12,7 @@
 
 ```mermaid
 flowchart LR
-    A[vnstock] --> B[src/data/fetch.py]
+    A[KBS / VCI API] --> B[src/data/fetch.py]
     B --> C[(data/raw/*.parquet)]
     C --> D[src/data/quality.py]
     C --> E[src/features/build.py]
@@ -33,7 +33,7 @@ Nguyên tắc: mỗi bước đọc file đầu vào và ghi file đầu ra cố
 ## 3. Cấu trúc thư mục
 
 ```
-StockAsssistant/
+StockAssistant/
 ├── config/settings.yaml      Tham số nghiệp vụ (mã, phí, ngưỡng, lịch chạy)
 ├── .env / .env.example       Token, bí mật (không commit .env)
 ├── data/
@@ -79,7 +79,7 @@ StockAsssistant/
 
 Công việc:
 1. Cài Python 3.11 (tick "Add to PATH") và VS Code.
-2. Giải nén bộ khung vào `D:\Code\StockAsssistant`.
+2. Giải nén bộ khung vào `D:\Code\StockAssistant`.
 3. Chạy `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1`. Script tạo `.venv`, cài thư viện, tạo `.env`, khởi tạo database và chạy test.
 4. Mở thư mục bằng VS Code, cài các extension được gợi ý, chọn interpreter `.venv`.
 5. `git init`, commit đầu tiên.
@@ -124,6 +124,8 @@ Công việc:
 
 Hoàn thành khi: test chống rò rỉ đạt, có bảng baseline cho 5 mã.
 
+Trạng thái (2026-10-17): đã xong. Test chống rò rỉ kiểm tra mọi đặc trưng tại nhiều ngày cắt, kể cả khi mã thiếu phiên; đã thử cài rò rỉ giả và test bắt được. `simulate()` được kiểm bằng tính tay (mua và giữ khớp 6 chữ số) và bất biến trên dữ liệu ngẫu nhiên. Lưu ý cho Giai đoạn 3: nhãn tính từ giá đóng cửa ngày t nhưng lệnh khớp ở giá mở cửa t+1; quy tắc thoát (theo tín hiệu hay sau đúng `horizon_days`) cần thống nhất với paper trading.
+
 ### Giai đoạn 3: Mô hình và backtest (2–3 tuần)
 
 File: `src/models/train.py`, `notebooks/03_model_review.ipynb`.
@@ -149,7 +151,7 @@ Công việc:
 2. `daily_run.py`: ghi một dòng `runs` trạng thái running, chạy lần lượt các bước, nếu phiên cuối không đổi so với lần chạy trước thì ghi `skipped` và dừng. Bọc toàn bộ trong try/except, lỗi thì gửi Telegram báo lỗi.
 3. Cập nhật `actual_return` cho các dự đoán đã đủ `horizon_days` phiên.
 4. Tạo bot bằng BotFather, điền `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` vào `.env`.
-5. Task Scheduler: trigger hằng tuần thứ Hai đến thứ Sáu 15:30, action `powershell.exe -ExecutionPolicy Bypass -File "D:\Code\StockAsssistant\scripts\run_daily.ps1"`, tick "Run whether user is logged on or not".
+5. Task Scheduler: trigger hằng tuần thứ Hai đến thứ Sáu 15:30, action `powershell.exe -ExecutionPolicy Bypass -File "D:\Code\StockAssistant\scripts\run_daily.ps1"`, tick "Run whether user is logged on or not".
 6. Dashboard: tín hiệu hôm nay, biểu đồ giá với điểm tín hiệu, bảng dự đoán so với thực tế, chỉ số backtest.
 
 Hoàn thành khi: 5 phiên liên tiếp chạy tự động, mỗi phiên có tin nhắn và dòng `runs` thành công.
@@ -166,7 +168,7 @@ Công việc:
 
 | Rủi ro | Dấu hiệu | Cách xử lý |
 |---|---|---|
-| vnstock đổi API hoặc nguồn lỗi | fetch báo lỗi, cột khác | Cô lập trong `fetch_history`, thử nguồn khác (TCBS), ghim phiên bản trong requirements |
+| KBS hoặc VCI đổi API, nguồn lỗi | fetch báo lỗi, cột khác | Mỗi nguồn cô lập trong `src/data/sources/`, tự chuyển sang nguồn dự phòng, `probe` để đối chiếu |
 | Rò rỉ dữ liệu tương lai | Backtest đẹp bất thường (Sharpe trên 2) | Test chống rò rỉ, khoảng đệm giữa train và test |
 | Overfitting | Kết quả dao động mạnh giữa các fold | Giảm độ phức tạp, ít đặc trưng hơn, nhìn kết quả từng fold |
 | Chi phí bị đánh giá thấp | Lợi nhuận biến mất khi tăng phí nhẹ | Chạy lại backtest với phí gấp đôi, kết quả vẫn phải dương |
@@ -190,3 +192,5 @@ Ghi mỗi quyết định quan trọng một dòng để sau này biết vì sao
 | | Khởi tạo dự án với 5 mã, horizon 5 phiên, ngưỡng 2% | Thanh khoản cao, phù hợp T+2 | |
 | 2026-10-16 | Nguồn chính KBS, dự phòng VCI | Hai nguồn khớp giá đóng cửa (lệch ≤ 0,031%), KBS khớp khối lượng VN-Index không gồm thoả thuận | Đã xác minh bằng probe |
 | 2026-10-16 | Giữ nguyên dữ liệu gốc; làm sạch OHLC và không điền phiên 2018-01-24 ở bước tạo đặc trưng | 11 lỗi nhỏ từ nguồn, ảnh hưởng không đáng kể | Áp dụng ở Giai đoạn 2 |
+| 2026-10-17 | MACD histogram chia cho giá đóng cửa | Giá giữa các mã chênh nhau hơn 10 lần, mô hình train chung cần đặc trưng không phụ thuộc mức giá | Áp dụng trong `add_indicators` |
+| 2026-10-17 | Backtest: vào/ra ở giá mở cửa phiên sau tín hiệu, giữ tối thiểu 2 phiên, dồn toàn bộ vốn một mã, đóng vị thế còn mở ở giá đóng cửa phiên cuối | Đơn giản, sát thực tế T+2; VN-Index mua và giữ không phí làm mốc | Baseline 2018-01 → 2026-10: VN-Index +70,6% (MaxDD 45%). MA20/50 chỉ hơn mua và giữ ở MaxDD, thua về tổng lợi nhuận ở 4/5 mã. Chi tiết `reports/baseline.json` |

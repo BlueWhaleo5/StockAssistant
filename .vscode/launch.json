@@ -30,6 +30,13 @@
       "cwd": "${workspaceFolder}"
     },
     {
+      "name": "Backtest baseline",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "src.backtest.run",
+      "cwd": "${workspaceFolder}"
+    },
+    {
       "name": "Train mô hình",
       "type": "debugpy",
       "request": "launch",

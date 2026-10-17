@@ -7,7 +7,7 @@ Hệ thống AI cá nhân dự đoán xác suất tăng giá cổ phiếu trên 
 ## Bắt đầu
 
 ```powershell
-cd D:\Code\StockAsssistant
+cd D:\Code\StockAssistant
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 code .
 ```
@@ -20,7 +20,7 @@ code .
 | Kiểm tra dữ liệu | `python -m src.data.quality` |
 | Tạo đặc trưng | `python -m src.features.build` |
 | Train mô hình | `python -m src.models.train` |
-| Backtest | `python -m src.backtest.run --strategy model` |
+| Backtest baseline | `python -m src.backtest.run` (ghi `reports/baseline.json`) |
 | Pipeline hằng ngày | `python daily_run.py` |
 | Dashboard | `streamlit run dashboard/app.py` |
 | Chạy test | `pytest -q` |
