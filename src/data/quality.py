@@ -3,9 +3,13 @@
 Lịch giao dịch lấy từ các ngày có dữ liệu VN-Index, nên nghỉ lễ và Tết không bị báo nhầm.
 Mỗi mã được so với lịch này để tìm phiên thiếu hoặc phiên thừa.
 
-Chạy: python -m src.data.quality
+Chạy: python -m src.data.quality             (chỉ in mã có cảnh báo)
+      python -m src.data.quality --verbose   (in mọi mã)
 """
 from __future__ import annotations
+
+import argparse
+from collections import Counter
 
 import pandas as pd
 
@@ -82,7 +86,17 @@ def load_calendar() -> pd.DatetimeIndex | None:
     return pd.DatetimeIndex(pd.read_parquet(path, columns=["date"])["date"]).unique().sort_values()
 
 
+def _kind(msg: str) -> str:
+    """Nhóm cảnh báo theo vài từ đầu, bỏ phần số và ngày cụ thể."""
+    words = [w for w in msg.split(":")[0].split() if not w[0].isdigit()]
+    return " ".join(words[:4])
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Kiểm tra chất lượng dữ liệu thô")
+    parser.add_argument("--verbose", action="store_true", help="in cả mã không có cảnh báo")
+    args = parser.parse_args()
+
     files = sorted(get_path("raw").glob("*.parquet"))
     if not files:
         raise SystemExit("Chưa có dữ liệu. Chạy trước: python -m src.data.fetch")
@@ -90,18 +104,23 @@ def main() -> None:
     if calendar is None:
         print("Không tìm thấy dữ liệu chỉ số, kiểm tra khoảng trống theo ngưỡng ngày lịch.")
 
-    total = 0
+    total, flagged, kinds = 0, 0, Counter()
     for f in files:
         df = pd.read_parquet(f)
         issues = check(df, f.stem, calendar)
-        span = f"{df['date'].min():%Y-%m-%d} → {df['date'].max():%Y-%m-%d}" if not df.empty else "-"
-        print(f"\n{f.stem}: {len(df)} phiên, {span}")
-        for msg in issues:
-            print(f"  - {msg}")
-        if not issues:
-            print("  OK")
+        if issues or args.verbose:
+            span = f"{df['date'].min():%Y-%m-%d} → {df['date'].max():%Y-%m-%d}" if not df.empty else "-"
+            print(f"\n{f.stem}: {len(df)} phiên, {span}")
+            for msg in issues:
+                print(f"  - {msg}")
+            if not issues:
+                print("  OK")
         total += len(issues)
-    print(f"\nTổng cộng {total} cảnh báo.")
+        flagged += bool(issues)
+        kinds.update(_kind(msg) for msg in issues)
+    print(f"\n{len(files)} mã, {flagged} mã có cảnh báo, tổng cộng {total} cảnh báo.")
+    for kind, n in kinds.most_common():
+        print(f"  {kind}: {n} mã")
 
 
 if __name__ == "__main__":

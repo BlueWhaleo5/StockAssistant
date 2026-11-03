@@ -1,8 +1,11 @@
-"""Nguồn VCI (Vietcap), API biểu đồ công khai.
+"""Nguồn VCI (Vietcap), API biểu đồ và bảng giá công khai.
 
 Đặc điểm đã biết:
 - Thời gian là Unix timestamp (giây).
 - Khối lượng VN-Index của VCI có gồm giao dịch thoả thuận nên có thể lệch KBS.
+- VCI trả cả những ngày mã không có giao dịch (mã kém thanh khoản), KBS thì không.
+- Danh sách mã (getAll) gồm cả mã đã huỷ niêm yết (board = DELISTED) nhưng không
+  cho biết sàn cũ; trạng thái giao dịch (getList) chỉ là ảnh chụp hiện tại.
 """
 from __future__ import annotations
 
@@ -36,3 +39,19 @@ def fetch_daily(symbol: str, start: pd.Timestamp, end: pd.Timestamp, is_index: b
     df["t"] = (pd.to_datetime(pd.to_numeric(df["t"]), unit="s", utc=True)
                .dt.tz_convert(VN_TZ).dt.tz_localize(None))
     return df
+
+
+def list_symbols() -> pd.DataFrame:
+    """Mọi mã VCI biết. Cột chính: symbol, type (STOCK/ETF/CW...), board (HSX/HNX/UPCOM/DELISTED...)."""
+    payload = request_json("GET", f"{BASE}/price/symbols/getAll", _headers())
+    return pd.DataFrame(payload or [])
+
+
+def listing_info(symbols: list[str], batch: int = 200) -> pd.DataFrame:
+    """Thông tin niêm yết hiện tại, gồm tradingStatus và listedShare, mỗi dòng một mã."""
+    rows = []
+    for i in range(0, len(symbols), batch):
+        payload = request_json("POST", f"{BASE}/price/symbols/getList", _headers(),
+                               json={"symbols": symbols[i:i + batch]})
+        rows += [item.get("listingInfo") or {} for item in payload or []]
+    return pd.DataFrame(rows)

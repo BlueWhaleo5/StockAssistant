@@ -44,3 +44,16 @@ def test_empty_raises(monkeypatch):
     monkeypatch.setattr(kbs, "request_json", lambda *a, **k: {"data_day": []})
     with pytest.raises(NoDataError):
         get_daily("FPT", "2026-10-17", "2026-10-18", "KBS")
+
+
+def test_vci_listing_info_batches(monkeypatch):
+    sent = []
+
+    def fake(method, url, headers, json):
+        sent.append(json["symbols"])
+        return [{"listingInfo": {"symbol": s, "tradingStatus": "TRADING_ACTIVATED"}} for s in json["symbols"]]
+
+    monkeypatch.setattr(vci, "request_json", fake)
+    df = vci.listing_info(["A", "B", "C", "D", "E"], batch=2)
+    assert sent == [["A", "B"], ["C", "D"], ["E"]]
+    assert list(df["symbol"]) == ["A", "B", "C", "D", "E"]

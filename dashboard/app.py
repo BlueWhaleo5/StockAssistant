@@ -1,9 +1,234 @@
 """Giai đoạn 4: dashboard Streamlit.
 
 Chạy: streamlit run dashboard/app.py
+Chỉ đọc dữ liệu (data/stock.db, data/processed, reports); không đặt lệnh, không tải dữ liệu.
 """
+from __future__ import annotations
+
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.config import get_path, get_settings  # noqa: E402
+
+SERIES = {"model_10": "#2a78d6", "etf": "#eb6834"}     # màu theo danh mục, cố định
+MUTED, GRID = "#8a8986", "rgba(128,128,128,0.18)"
+
 st.set_page_config(page_title="StockAssistant", layout="wide")
+s = get_settings()
+
+
+@st.cache_data(ttl=300)
+def query(sql: str) -> pd.DataFrame:
+    path = get_path("database")
+    if not path.exists():
+        return pd.DataFrame()
+    with sqlite3.connect(path) as conn:
+        try:
+            return pd.read_sql(sql, conn)
+        except Exception:  # bảng chưa có
+            return pd.DataFrame()
+
+
+@st.cache_data(ttl=300)
+def read_parquet(path: str, columns: list[str] | None = None) -> pd.DataFrame:
+    p = Path(path)
+    return pd.read_parquet(p, columns=columns) if p.exists() else pd.DataFrame()
+
+
+def read_json(name: str) -> dict | None:
+    p = get_path("reports") / name
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def style(fig: go.Figure, y_title: str, pct: bool = False) -> go.Figure:
+    fig.update_layout(height=360, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified",
+                      legend=dict(orientation="h", y=1.08, x=0), plot_bgcolor="rgba(0,0,0,0)")
+    fig.update_xaxes(showgrid=False)
+    fig.update_yaxes(title=y_title, gridcolor=GRID, zeroline=False, tickformat=".0%" if pct else ",.0f")
+    return fig
+
+
+def vnd(x: float) -> str:
+    return f"{x:,.0f}".replace(",", ".") + " đ"
+
+
 st.title("StockAssistant")
-st.info("Dashboard sẽ được dựng ở Giai đoạn 4.")
+st.caption("Công cụ nghiên cứu cá nhân, không phải khuyến nghị đầu tư.")
+tab_paper, tab_market, tab_scan, tab_research, tab_runs = st.tabs(
+    ["Tiền ảo", "Thị trường", "Bộ lọc", "Nghiên cứu", "Nhật ký chạy"])
+
+# ---------------------------------------------------------------- tiền ảo
+with tab_paper:
+    eq = query("SELECT * FROM paper_equity ORDER BY date")
+    state = query("SELECT * FROM paper_state")
+    if eq.empty:
+        st.info("Chưa có danh mục ảo. Chạy: `python -m src.paper.live init`")
+    else:
+        eq["date"] = pd.to_datetime(eq["date"])
+        books = {r.portfolio: json.loads(r.state_json) for r in state.itertuples()}
+        cols = st.columns(len(books) + 1)
+        for col, (name, b) in zip(cols, books.items()):
+            value = eq[eq["portfolio"] == name]["equity"].iloc[-1]
+            col.metric(name, vnd(value), f"{value / b['capital'] - 1:+.2%} từ {eq['date'].min():%d/%m/%Y}")
+        last = eq[eq["date"] == eq["date"].max()]
+        main = last[last["portfolio"] == "model_10"]
+        if not main.empty:
+            cols[-1].metric("Lớp rủi ro (VN30 > MA200)", "Trong thị trường" if main["in_market"].iloc[0] else "Đứng ngoài")
+
+        st.subheader("Giá trị danh mục")
+        fig = go.Figure()
+        for name, g in eq.groupby("portfolio"):
+            fig.add_scatter(x=g["date"], y=g["equity"] / g["equity"].iloc[0] - 1, name=name, mode="lines+markers",
+                            line=dict(width=2, color=SERIES.get(name, MUTED)), marker=dict(size=8),
+                            hovertemplate="%{y:+.2%}")
+        st.plotly_chart(style(fig, "Lãi/lỗ từ đầu", pct=True), width="stretch")
+        with st.expander("Bảng số liệu"):
+            st.dataframe(eq.pivot(index="date", columns="portfolio", values="equity").sort_index(ascending=False),
+                         width="stretch")
+
+        left, right = st.columns(2)
+        with left:
+            st.subheader("Đang giữ")
+            rows = [{"Danh mục": n, "Mã": sym, "Số cp": p["shares"], "Ngày mua": p["entry_date"],
+                     "Giá gần nhất": p["last_price"], "Lãi/lỗ": p["last_price"] * p["shares"] * 1000 / p["cost"] - 1}
+                    for n, b in books.items() for sym, p in b["positions"].items()]
+            if rows:
+                st.dataframe(pd.DataFrame(rows).style.format({"Lãi/lỗ": "{:+.1%}", "Giá gần nhất": "{:.2f}"}),
+                             width="stretch", hide_index=True)
+            else:
+                st.write("Không giữ mã nào.")
+        with right:
+            st.subheader("Lệnh cho phiên sau")
+            for n, b in books.items():
+                if b["to_sell"]:
+                    st.write(f"**{n}** bán: {', '.join(b['to_sell'])}")
+                if b["to_buy"]:
+                    slots = b["k"] - len(set(b["positions"]) - set(b["to_sell"]))
+                    st.write(f"**{n}** mua tối đa {slots} mã theo thứ tự: {', '.join(b['to_buy'][:slots + 3])}")
+                if not b["to_sell"] and not b["to_buy"]:
+                    st.write(f"**{n}**: không có lệnh.")
+
+        st.subheader("Lịch sử khớp lệnh")
+        fills = query("SELECT date, portfolio, side, symbol, shares, price, value, fees, net_return FROM paper_fills ORDER BY id DESC")
+        if fills.empty:
+            st.write("Chưa có lệnh nào khớp.")
+        else:
+            fills["side"] = fills["side"].map({"buy": "Mua", "sell": "Bán"})
+            st.dataframe(fills.style.format({"value": "{:,.0f}", "fees": "{:,.0f}", "price": "{:.2f}",
+                                             "net_return": lambda v: "" if pd.isna(v) else f"{v:+.1%}"}),
+                         width="stretch", hide_index=True)
+
+        st.subheader("Mô hình trên dữ liệu thật")
+        pred = query("SELECT trade_date, symbol, probability, signal, actual_return FROM predictions")
+        done = pred.dropna(subset=["actual_return"])
+        if done.empty:
+            st.write(f"Chưa có dự đoán nào đủ {s['paper']['model_horizon']} phiên để đối chiếu. "
+                     "RankIC thực tế sẽ xuất hiện sau khoảng 2 tuần chạy.")
+        else:
+            ic = done.groupby("trade_date").apply(lambda g: g["probability"].rank().corr(g["actual_return"].rank()))
+            c1, c2 = st.columns(2)
+            c1.metric("RankIC thực tế trung bình", f"{ic.mean():.3f}", f"{len(ic)} phiên; kiểm chứng ngoài mẫu ≈ 0,04")
+            c2.metric("Tỉ lệ phiên RankIC > 0", f"{(ic > 0).mean():.0%}")
+            fig = go.Figure(go.Bar(x=pd.to_datetime(ic.index), y=ic.values, marker_color=SERIES["model_10"],
+                                   hovertemplate="%{y:.3f}", name="RankIC"))
+            st.plotly_chart(style(fig, "RankIC"), width="stretch")
+
+# ---------------------------------------------------------------- thị trường
+with tab_market:
+    target = s["timing"]["target"]
+    px = read_parquet(str(get_path("raw") / f"{target}.parquet"), ["date", "close"])
+    if px.empty:
+        st.info(f"Chưa có dữ liệu {target}.")
+    else:
+        px = px.sort_values("date").tail(500)
+        px["ma200"] = px["close"].rolling(200).mean()
+        above = px["close"].iloc[-1] > px["ma200"].iloc[-1]
+        st.metric(f"{target} so với MA200", f"{px['close'].iloc[-1]:,.1f}",
+                  f"{px['close'].iloc[-1] / px['ma200'].iloc[-1] - 1:+.1%} ({'trên' if above else 'dưới'} MA200)")
+        fig = go.Figure()
+        fig.add_scatter(x=px["date"], y=px["close"], name=target, line=dict(width=2, color=SERIES["model_10"]))
+        fig.add_scatter(x=px["date"], y=px["ma200"], name="MA200", line=dict(width=2, color=MUTED, dash="dash"))
+        st.plotly_chart(style(fig, "Điểm"), width="stretch")
+
+    feats = read_parquet(str(get_path("processed") / "features.parquet"), ["date", "close_ma20"])
+    if not feats.empty:
+        breadth = feats.groupby("date")["close_ma20"].apply(lambda x: (x > 0).mean()).tail(250)
+        st.subheader("Độ rộng thị trường: tỉ lệ mã trên MA20")
+        fig = go.Figure(go.Scatter(x=breadth.index, y=breadth.values, name="Độ rộng", mode="lines",
+                                   line=dict(width=2, color=SERIES["model_10"]), hovertemplate="%{y:.0%}"))
+        fig.add_hline(y=0.5, line=dict(color=MUTED, dash="dot", width=1))
+        st.plotly_chart(style(fig, "Tỉ lệ mã", pct=True), width="stretch")
+
+    pred = query("SELECT trade_date, symbol, probability FROM predictions")
+    if not pred.empty:
+        day = pred["trade_date"].max()
+        top = pred[pred["trade_date"] == day].sort_values("probability", ascending=False).head(15)
+        st.subheader(f"Mô hình xếp hạng cao nhất, phiên {day}")
+        st.dataframe(top.rename(columns={"symbol": "Mã", "probability": "Điểm"})[["Mã", "Điểm"]]
+                     .assign(Hạng=range(1, len(top) + 1)).set_index("Hạng"), width="stretch")
+
+# ---------------------------------------------------------------- bộ lọc
+with tab_scan:
+    feats = read_parquet(str(get_path("processed") / "features.parquet"))
+    if feats.empty:
+        st.info("Chưa có bảng đặc trưng. Chạy: `python -m src.features.build`")
+    else:
+        from src.data.universe import load as load_universe
+        from src.screener.scan import explain, scan
+
+        dates = sorted(feats["date"].unique())[::-1][:30]
+        date = st.selectbox("Phiên", dates, format_func=lambda d: f"{pd.Timestamp(d):%d/%m/%Y}")
+        uni = load_universe()
+        statuses = uni.set_index("symbol")["status"] if uni is not None and date == dates[0] else None
+        result = scan(feats, date, s, statuses)
+        st.caption("Nghiên cứu cho thấy mua đuổi mã đột biến ở phiên sau thường lỗ. Bộ lọc chỉ để theo dõi và cảnh báo.")
+        for group, title in {"warn": "Cảnh báo giảm", "watch": "Đột biến (theo dõi)", "buy": "Đột biến đạt điều kiện an toàn"}.items():
+            rows = result[result["group"] == group]
+            st.subheader(f"{title}: {len(rows)} mã")
+            if not rows.empty:
+                st.dataframe(pd.DataFrame({"Mã": rows["symbol"], "Giá": rows["close"].round(2),
+                                           "Lý do": [explain(r, s) for _, r in rows.iterrows()]}),
+                             width="stretch", hide_index=True)
+
+# ---------------------------------------------------------------- nghiên cứu
+with tab_research:
+    st.write("Chi tiết và kết luận: `docs/RESEARCH_PLAN.md`.")
+    cap = read_json("research/capital.json")
+    if cap:
+        df = pd.DataFrame(cap["rows"])
+        st.subheader(f"Họ model_10 theo vốn (chỉ lô chẵn), VN30 mua giữ {cap['vn30_total']:.1%}")
+        summary = df.groupby("capital").agg(tong_trung_vi=("total_return", "median"),
+                                            maxdd_trung_vi=("max_drawdown", "median"),
+                                            so_ma_tb=("avg_positions", "mean"))
+        summary["thang_vn30"] = df.groupby("capital")["total_return"].apply(lambda x: f"{(x > cap['vn30_total']).sum()}/{len(x)}")
+        summary.index = [f"{c / 1e6:.0f} triệu" for c in summary.index]
+        st.dataframe(summary.style.format({"tong_trung_vi": "{:.1%}", "maxdd_trung_vi": "{:.1%}", "so_ma_tb": "{:.1f}"}),
+                     width="stretch")
+    combos = read_json("research/combos.json")
+    if combos:
+        df = pd.DataFrame(combos["trials"])
+        best = df.sort_values("deflated_sharpe", ascending=False).groupby("signal").head(1)
+        st.subheader(f"Cấu hình tốt nhất mỗi tín hiệu ({combos['n_trials']} lần thử, vốn 2 triệu)")
+        st.dataframe(best[["signal", "k", "rebalance", "buffer", "overlay", "total_return", "max_drawdown",
+                           "deflated_sharpe"]].style.format({"total_return": "{:.1%}", "max_drawdown": "{:.1%}",
+                                                             "deflated_sharpe": "{:.2f}"}),
+                     width="stretch", hide_index=True)
+    if not cap and not combos:
+        st.info("Chưa có kết quả nghiên cứu. Chạy: `python -m src.research.run all`")
+
+# ---------------------------------------------------------------- nhật ký
+with tab_runs:
+    runs = query("SELECT id, started_at, finished_at, status, message FROM runs ORDER BY id DESC LIMIT 50")
+    if runs.empty:
+        st.info("Chưa có lần chạy nào.")
+    else:
+        st.dataframe(runs, width="stretch", hide_index=True)

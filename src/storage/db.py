@@ -32,6 +32,33 @@ CREATE TABLE IF NOT EXISTS paper_trades (
     exit_price  REAL,
     net_return  REAL                     -- đã trừ phí và thuế
 );
+CREATE TABLE IF NOT EXISTS paper_state (
+    portfolio   TEXT PRIMARY KEY,        -- tên danh mục ảo
+    updated_at  TEXT NOT NULL,
+    state_json  TEXT NOT NULL            -- Book.to_dict()
+);
+CREATE TABLE IF NOT EXISTS paper_equity (
+    portfolio   TEXT NOT NULL,
+    date        TEXT NOT NULL,
+    equity      REAL NOT NULL,           -- đồng, theo giá đóng cửa
+    cash        REAL NOT NULL,
+    positions   INTEGER NOT NULL,
+    in_market   INTEGER NOT NULL,
+    PRIMARY KEY (portfolio, date)
+);
+CREATE TABLE IF NOT EXISTS paper_fills (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    portfolio   TEXT NOT NULL,
+    date        TEXT NOT NULL,
+    symbol      TEXT NOT NULL,
+    side        TEXT NOT NULL,           -- buy | sell
+    shares      INTEGER NOT NULL,
+    price       REAL NOT NULL,           -- nghìn đồng
+    value       REAL NOT NULL,           -- đồng, chưa phí
+    fees        REAL NOT NULL,           -- phí + thuế + trượt giá, đồng
+    net_return  REAL,                    -- lệnh bán: lợi nhuận ròng của vị thế
+    entry_date  TEXT
+);
 """
 
 

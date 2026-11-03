@@ -1,12 +1,53 @@
 # Cấu hình chính của StockAssistant. Mọi tham số nghiệp vụ đặt ở đây, không hardcode trong code.
 
 market:
-  symbols: [FPT, VCB, HPG, MWG, VNM]   # danh sách mã theo dõi
+  symbols: [FPT, VCB, HPG, MWG, VNM]   # nhóm đối chứng, luôn được tải kể cả khi rời danh sách theo dõi
   index: VNINDEX                       # chỉ số tham chiếu
   start_date: "2018-01-01"             # ngày bắt đầu tải lịch sử
   source: KBS                          # nguồn chính (KBS khớp lịch sử VN-Index tốt hơn)
   fallback_source: VCI                 # nguồn dự phòng khi KBS lỗi
   interval: 1D
+  request_pause: 0.2                   # giây nghỉ giữa hai mã khi tải nhiều mã
+
+timing:                    # hướng A: chọn thời điểm có tiền trong thị trường
+  target: VN30             # chỉ số dùng làm nhãn và đại diện khi kiểm chứng (có lịch sử từ 2018)
+  vehicle: FUEKIV30        # ETF mô phỏng VN30 mua được với 2 triệu (lô 100 ≈ 1,25 triệu)
+  horizon: 20              # nhãn: target tăng sau 20 phiên (mở cửa t+1 → mở cửa t+21)
+  prob_threshold: 0.5      # vào thị trường khi xác suất ≥ ngưỡng
+
+paper:                     # chạy thử bằng tiền ảo, cấu hình chọn từ docs/RESEARCH_PLAN.md
+  start_capital: 10000000  # 10 triệu ảo
+  model_horizon: 10        # mô hình xếp hạng model_10
+  model_seeds: [1, 2, 3]
+  retrain_sessions: 20     # train lại mô hình sau mỗi ~1 tháng
+  data_ready_hour: 15      # trước 15h, dữ liệu phiên hôm nay chưa chốt: chỉ xử lý đến phiên trước
+  portfolios:
+    model_10:              # danh mục chính
+      k: 5
+      rebalance: 10
+      buffer: 2
+      overlay: VN30>MA200  # bán hết, giữ tiền khi VN30 dưới MA200
+    etf:                   # mốc so sánh: mua giữ ETF
+      symbol: FUEKIV30
+
+capital:
+  amount: 2000000          # vốn (đồng)
+  lot_size: 100            # lô chẵn HOSE
+  allow_odd_lot: false     # true thì cho gợi ý mã giá cao, mua lô lẻ
+
+universe:
+  exchange: HOSE                       # sàn lấy danh sách mã (danh sách từ VCI)
+  refresh_days: 7                      # chụp lại danh sách mã sau số ngày này
+  min_avg_value_20d: 1000000000        # giá trị giao dịch trung bình 20 phiên tối thiểu (1 tỷ đồng)
+  min_listed_sessions: 60              # dưới mức này: chỉ theo dõi, không gợi ý mua
+  exclude_status: [warning, control, restricted, suspended, unknown]   # không gợi ý mua
+  watch_status: [special_limit]        # biên độ đặc biệt (mới niêm yết, giao dịch lại): chỉ theo dõi
+  exclude: []                          # mã loại trừ tay
+
+screener:                  # giá trị khởi điểm, chỉnh sau backtest Giai đoạn 2.5
+  value_spike_ratio: 3.0   # giá trị giao dịch / trung bình 20 phiên
+  price_move: 0.04         # |ret_1| tối thiểu để coi là biến động mạnh
+  top_n: 3                 # số gợi ý mua tối đa mỗi ngày
 
 target:
   horizon_days: 5          # dự đoán sau N phiên
@@ -38,3 +79,4 @@ paths:
   reports: reports
   logs: logs
   database: data/stock.db
+  universe: data/universe.parquet

@@ -12,6 +12,7 @@ __pycache__/
 data/raw/*
 data/processed/*
 data/*.db
+data/universe.parquet
 models/*
 logs/*
 reports/*
