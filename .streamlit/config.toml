@@ -1,0 +1,10 @@
+# Dashboard chỉ dùng trên máy này: chỉ nghe ở localhost, máy khác trong mạng không truy cập được.
+[server]
+address = "127.0.0.1"
+headless = true
+enableCORS = true
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false
+serverAddress = "localhost"

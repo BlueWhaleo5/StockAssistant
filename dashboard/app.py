@@ -231,4 +231,18 @@ with tab_runs:
     if runs.empty:
         st.info("Chưa có lần chạy nào.")
     else:
+        import sqlite3 as _sq
+        from daily_run import health_warnings
+        with _sq.connect(get_path("database")) as _c:
+            warns = health_warnings(_c)
+        last_ok = runs.loc[runs["status"] == "success", "started_at"].max()
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Lần thành công gần nhất", str(last_ok)[:16] if isinstance(last_ok, str) else "chưa có")
+        c2.metric("Lỗi trong 50 lần gần nhất", int((runs["status"] == "failed").sum()))
+        backups = sorted((get_path("database").parent / "backups").glob("stock_*.db"))
+        c3.metric("Bản sao lưu", len(backups), help=backups[-1].name if backups else None)
+        for w in warns:
+            st.warning(w)
+        if not warns:
+            st.success("Hệ thống chạy bình thường")
         st.dataframe(runs, width="stretch", hide_index=True)

@@ -20,3 +20,9 @@ reports/*
 
 # IDE
 .idea/
+data/backups/
+data/raw_former/
+data/hose_membership.parquet
+data/flows/
+data/sectors.parquet
+data/fundamentals/

@@ -94,6 +94,51 @@ def test_predictions_logged_then_actuals_filled_and_live_ic():
     assert ic["days"] == 2 and ic["mean"] == pytest.approx(1.0)
 
 
+def test_new_portfolio_replay_matches_running_from_start():
+    """Danh mục thêm sau (danh mục bóng) chạy lại bằng xếp hạng đã lưu phải giống hệt như có mặt từ đầu."""
+    import sqlite3
+
+    from src.paper.live import Market, _record, add_new_books, log_predictions, new_book, process, stored_ranking
+    from src.storage.db import SCHEMA
+
+    class FakeMarket(Market):
+        def __init__(self, frames):
+            self.cache = frames
+
+    dates, prices = _market(n=60, seed=3)
+    market = FakeMarket({sym: df.set_index("date") for sym, df in prices.items()})
+    cfgs = {"main": {"k": 2, "rebalance": 10, "buffer": 2}, "shadow": {"k": 2, "rebalance": 3, "buffer": 2}}
+    s = {"paper": {"start_capital": 50_000_000, "portfolios": cfgs}, "costs": COSTS}
+    rng = np.random.default_rng(7)
+    daily_scores = [pd.DataFrame({"symbol": list(prices), "score": rng.random(len(prices))})
+                    .sort_values("score", ascending=False) for _ in dates]
+
+    def run(names):
+        conn = sqlite3.connect(":memory:")
+        conn.executescript(SCHEMA)
+        books = {n: new_book(n, cfgs[n], 50_000_000) for n in names}
+        for i, d in enumerate(dates):
+            log_predictions(conn, d, daily_scores[i], k=2, version="v1")
+            ranked = list(daily_scores[i]["symbol"])
+            assert stored_ranking(conn, d) == ranked
+            for n, b in books.items():
+                fills, eq, in_mkt = process(b, cfgs[n], d, market, ranked, COSTS, first=i == 0)
+                _record(conn, b, d, fills, eq, in_mkt)
+        return conn, books
+
+    conn_full, books_full = run(["main", "shadow"])
+    conn_late, books_late = run(["main"])
+    assert add_new_books(conn_late, books_late, s, market) == ["shadow"]
+    assert add_new_books(conn_late, books_late, s, market) == []            # chạy lại không thêm lần nữa
+    q = "SELECT date, equity, cash, positions FROM paper_equity WHERE portfolio = 'shadow' ORDER BY date"
+    full, late = conn_full.execute(q).fetchall(), conn_late.execute(q).fetchall()
+    assert len(full) == len(dates) and late == full
+    qf = "SELECT date, symbol, side, shares, price FROM paper_fills WHERE portfolio = 'shadow' ORDER BY id"
+    assert conn_late.execute(qf).fetchall() == conn_full.execute(qf).fetchall()
+    assert len(conn_full.execute(qf).fetchall()) > 4                         # thật sự có giao dịch
+    assert books_late["shadow"].to_dict() == books_full["shadow"].to_dict()
+
+
 def test_cutoff_waits_for_close():
     s = {"paper": {"data_ready_hour": 15}}
     assert cutoff(s, pd.Timestamp("2026-11-04 10:00")) == pd.Timestamp("2026-11-03")

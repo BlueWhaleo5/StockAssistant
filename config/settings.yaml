@@ -29,6 +29,12 @@ paper:                     # chạy thử bằng tiền ảo, cấu hình chọn
       overlay: VN30>MA200  # bán hết, giữ tiền khi VN30 dưới MA200
     etf:                   # mốc so sánh: mua giữ ETF
       symbol: FUEKIV30
+    model_10_r5:           # danh mục bóng: như model_10 nhưng xét lại mỗi 5 phiên (tài liệu học, mục 9.4)
+      k: 5                 # R=5 tốt nhất trong nghiên cứu nhưng được chọn sau khi xem kết quả và nhạy với phí:
+      rebalance: 5         # chạy song song để dữ liệu mới phân xử, không thay cấu hình chính.
+      buffer: 2            # Thêm vào sau khi tiền ảo đã chạy: lần chạy daily kế tiếp tự chạy lại từ phiên
+      overlay: VN30>MA200  # đầu tiên bằng đúng xếp hạng đã lưu (src.paper.live.add_new_books).
+      shadow: true         # không đưa lệnh/cảnh báo vào tin hằng ngày; so sánh trong báo cáo tuần
 
 capital:
   amount: 2000000          # vốn (đồng)

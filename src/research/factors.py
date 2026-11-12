@@ -63,8 +63,10 @@ def symbol_factors(df: pd.DataFrame) -> pd.DataFrame:
     out["low_vol"] = -ret.rolling(60).std()
     out["max_rev"] = -ret.rolling(20).max()
     out["amihud"] = (ret.abs() / (traded_value / 1e9)).rolling(20, min_periods=10).mean()
-    out["liquidity"] = np.log(value.rolling(20).mean())
-    out["low_price"] = -np.log(close)
+    # 20 phiên liền không khớp lệnh (mã bị đình chỉ) → giá trị 0; để NaN thay vì log(0) = -inf kèm cảnh báo.
+    avg_value = value.rolling(20).mean()
+    out["liquidity"] = np.log(avg_value.where(avg_value > 0))
+    out["low_price"] = -np.log(close.where(close > 0))
     out["high_52w"] = close / df["high"].rolling(250, min_periods=120).max() - 1
     out["trend_ma50"] = close / close.rolling(50).mean() - 1
     out["consistency"] = (ret > 0).astype(float).where(ret.notna()).rolling(120).mean()

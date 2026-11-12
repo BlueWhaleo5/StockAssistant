@@ -24,6 +24,7 @@ import pandas as pd
 from src.config import get_path, get_settings
 from src.data.sources import COLUMNS, NoDataError, SourceError, get_daily
 from src.data.universe import tracked_symbols
+from src.utils.safety import check_symbol
 from src.utils.logging import get_logger
 
 log = get_logger(__name__)
@@ -34,7 +35,7 @@ PROGRESS_EVERY = 50        # in tiến độ sau mỗi N mã
 
 
 def raw_file(symbol: str) -> Path:
-    return get_path("raw") / f"{symbol.upper()}.parquet"
+    return get_path("raw") / f"{check_symbol(symbol)}.parquet"
 
 
 def _year_chunks(start: pd.Timestamp, end: pd.Timestamp, years: int = 1):

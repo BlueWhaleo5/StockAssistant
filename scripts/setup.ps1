@@ -25,7 +25,7 @@ Invoke-Step "Cai thu vien" { & $py -m pip install -r requirements.txt }
 
 if (-not (Test-Path ".env")) {
     Copy-Item ".env.example" ".env"
-    Write-Host "Da tao .env, dien token Telegram khi toi Giai doan 4."
+    Write-Host "Da tao .env, dien kenh thong bao (email, ntfy, Slack, Teams...) roi thu: python -m src.notify"
 }
 
 Invoke-Step "Khoi tao database" { & $py -m src.storage.db }

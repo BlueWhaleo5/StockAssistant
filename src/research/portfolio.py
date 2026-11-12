@@ -24,11 +24,43 @@ from src.backtest.screener import Panel
 from src.features.build import LIMIT_HIT, PRICE_UNIT
 
 
+def capped_top(ranked: list, n: int, sector_of: dict, limit: int) -> list:
+    """n mã đầu của bảng xếp hạng khi mỗi ngành góp tối đa `limit` mã (mã không rõ ngành không bị giới hạn).
+    Dùng làm vùng giữ khi có ràng buộc ngành: mã được mua nhờ ràng buộc không bị bán chỉ vì nằm ngoài top gốc."""
+    out, counts = [], {}
+    for j in ranked:
+        sec = sector_of.get(j)
+        if sec is not None and counts.get(sec, 0) >= limit:
+            continue
+        out.append(j)
+        if sec is not None:
+            counts[sec] = counts.get(sec, 0) + 1
+        if len(out) >= n:
+            break
+    return out
+
+
 def simulate_topk(panel: Panel, scores: pd.DataFrame, capital: float, costs: dict, k: int, rebalance: int,
                   buffer: int = 1, odd_lot: bool = True, lot_size: int = 100, odd_slippage: float = 0.002,
-                  overlay: pd.Series | None = None) -> tuple[pd.Series, pd.DataFrame, dict]:
-    """scores: (date, symbol, score) chỉ gồm các dòng được phép mua. Trả về (equity đồng, lệnh, thống kê)."""
+                  overlay: pd.Series | None = None, sectors: dict[str, str] | None = None,
+                  max_per_sector: int | None = None) -> tuple[pd.Series, pd.DataFrame, dict]:
+    """scores: (date, symbol, score) chỉ gồm các dòng được phép mua. Trả về (equity đồng, lệnh, thống kê).
+
+    sectors + max_per_sector (P7): không mua thêm mã thuộc ngành đã có đủ max_per_sector mã đang giữ (mã không
+    rõ ngành không bị giới hạn). Không truyền thì hành vi giống hệt bản không ràng buộc."""
     n = len(panel.dates)
+    cap = max_per_sector if sectors and max_per_sector else None
+    sector_of = {j: (sectors or {}).get(sym) for sym, j in panel.col.items()}
+
+    def sector_full(j, counts):
+        return cap is not None and sector_of[j] is not None and counts.get(sector_of[j], 0) >= cap
+
+    def count_sectors(js):
+        counts: dict[str, int] = {}
+        for x in js:
+            if sector_of[x] is not None:
+                counts[sector_of[x]] = counts.get(sector_of[x], 0) + 1
+        return counts
     buy_cost = costs["fee_per_side"]
     sell_cost = costs["fee_per_side"] + costs["sell_tax"]
     min_hold = costs["min_hold_days"]
@@ -79,10 +111,13 @@ def simulate_topk(panel: Panel, scores: pd.DataFrame, capital: float, costs: dic
                 value = cash + sum(h["shares"] * panel.close_ffill[i - 1, j] * PRICE_UNIT for j, h in hold.items())
                 target = value / k
                 slots = k - len(hold)
+                held_sectors = count_sectors(hold) if cap is not None else {}
                 for j in to_buy:
                     if slots <= 0:
                         break
                     if j in hold or not tradable(i, j) or panel.low[i, j] >= panel.prev_close[i, j] * (1 + LIMIT_HIT):
+                        continue
+                    if sector_full(j, held_sectors):
                         continue
                     px = panel.open[i, j] * PRICE_UNIT
                     budget = min(target, cash)
@@ -98,6 +133,8 @@ def simulate_topk(panel: Panel, scores: pd.DataFrame, capital: float, costs: dic
                     buy_value += shares * px
                     hold[j] = {"shares": shares, "entry_i": i, "cost": cost}
                     slots -= 1
+                    if sector_of[j] is not None and cap is not None:
+                        held_sectors[sector_of[j]] = held_sectors.get(sector_of[j], 0) + 1
                 to_buy = []
 
         equity[i] = cash + sum(h["shares"] * panel.close_ffill[i, j] * PRICE_UNIT for j, h in hold.items())
@@ -108,10 +145,14 @@ def simulate_topk(panel: Panel, scores: pd.DataFrame, capital: float, costs: dic
             continue
         if (i - last_reb >= rebalance or not was_in) and i in by_day:
             ranked = by_day[i]
-            keep = set(ranked[:k * buffer])
+            keep = set(capped_top(ranked, k * buffer, sector_of, cap * buffer)) if cap is not None else set(ranked[:k * buffer])
             to_sell |= {j for j in hold if j not in keep}
             remaining = len(hold) - len(to_sell & hold.keys())
-            to_buy = [j for j in ranked if j not in hold][:max(k - remaining, 0) * 3]
+            candidates = [j for j in ranked if j not in hold]
+            if cap is not None:          # bỏ trước mã thuộc ngành đã đủ trong số mã còn giữ; lúc khớp kiểm tra lại
+                staying = count_sectors(set(hold) - to_sell)
+                candidates = [j for j in candidates if not sector_full(j, staying)]
+            to_buy = candidates[:max(k - remaining, 0) * 3]
             last_reb, was_in = i, True
 
     eq = pd.Series(equity, index=panel.dates, name="equity")

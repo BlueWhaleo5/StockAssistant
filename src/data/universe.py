@@ -21,6 +21,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.utils.safety import is_valid_symbol
 from src.config import get_path, get_settings
 from src.data.sources import vci
 from src.data.sources._http import SourceError
@@ -63,6 +64,10 @@ def build(exchange: str, today: pd.Timestamp | None = None) -> pd.DataFrame:
     if listing.empty or not {"symbol", "board", "type"} <= set(listing.columns):
         raise SourceError("VCI: danh sách mã rỗng hoặc sai định dạng")
     stocks = listing[(listing["board"] == BOARDS[exchange]) & (listing["type"] == "STOCK")]
+    bad = stocks.loc[~stocks["symbol"].map(is_valid_symbol), "symbol"]
+    if not bad.empty:
+        log.warning("Bỏ %d mã có ký tự lạ từ nguồn: %s", len(bad), ", ".join(map(repr, bad.head(10))))
+        stocks = stocks[stocks["symbol"].map(is_valid_symbol)]
     if stocks.empty:
         raise SourceError(f"VCI: không có cổ phiếu nào trên {exchange}")
 

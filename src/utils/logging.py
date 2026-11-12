@@ -21,7 +21,7 @@ def get_logger(name: str) -> logging.Logger:
     logger.addHandler(console)
 
     file_handler = RotatingFileHandler(
-        get_path("logs") / "app.log", maxBytes=1_000_000, backupCount=5, encoding="utf-8"
+        get_path("logs") / get_env("LOG_FILE", "app.log"), maxBytes=1_000_000, backupCount=5, encoding="utf-8"
     )
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
