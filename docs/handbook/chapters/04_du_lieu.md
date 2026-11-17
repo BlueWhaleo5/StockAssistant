@@ -11,7 +11,7 @@
 | Dữ liệu trong phiên | Lệnh khớp từng phút, sổ lệnh | Chiến lược ATC, đo trượt giá | Chưa |
 | Cơ bản | Doanh thu, lợi nhuận, vốn chủ sở hữu, nợ | Yếu tố giá trị (P/E, P/B), chất lượng (ROE) | Chưa |
 | Vốn hoá theo thời gian | Số cổ phiếu lưu hành mỗi ngày | Trọng số vốn hoá, bám VN30 đúng cách | Chưa |
-| Dòng tiền theo nhóm | Khối ngoại, tự doanh mua/bán ròng | Yếu tố dòng tiền thông minh | Chưa (dự án mở rộng P1) |
+| Dòng tiền theo nhóm | Khối ngoại, tự doanh mua/bán ròng | Yếu tố dòng tiền thông minh | Đã thử (P1, Chương 14): không giúp danh mục chỉ mua |
 | Văn bản | Tin tức, công bố thông tin | Bộ lọc rủi ro bằng LLM | Chưa (P5) |
 
 Với nhà đầu tư cá nhân, giá ngày là điểm bắt đầu hợp lý: rẻ, đủ dài, ít lỗi thời điểm. Nhưng nó cũng là dữ liệu **mọi người đều có**, nên lợi thế từ nó nhỏ. Các yếu tố mạnh hơn thường cần dữ liệu khó lấy hơn.
@@ -82,7 +82,7 @@ Sai gấp 3 lần. Với ngưỡng thanh khoản 1 tỷ đồng, sai số kiểu
 :::du-an
 - Tập mã nghiên cứu ở ngày t chỉ dùng dữ liệu đến hết ngày t: thanh khoản 20 phiên trước và số phiên đã giao dịch.
 - Trạng thái giao dịch chỉ dùng cho gợi ý hằng ngày, không dùng trong backtest.
-- **Hạn chế đã biết:** danh sách mã lấy từ HOSE hiện tại. VCI có 237 mã đã huỷ niêm yết còn lịch sử giá nhưng không cho biết sàn cũ, nên chưa đưa vào. Mọi kết quả backtest trong dự án đều mang sai lệch này. Đó là một lý do nữa để chờ kết quả tiền ảo (dự án mở rộng P3).
+- **Hạn chế đã biết:** danh sách mã lấy từ HOSE hiện tại. VCI có 237 mã đã huỷ niêm yết còn lịch sử giá nhưng không cho biết sàn cũ, nên ban đầu chưa đưa vào. Sai lệch này sau đó đã được đo ở P3 (Chương 14): thêm 219 mã từng ở HOSE (suy ra sàn từ biên độ giá và bước giá) gần như không đổi kết quả của `model_10`, dù sai lệch có thật ở cấp tập mã. Tiền ảo vẫn là bằng chứng quan trọng nhất.
 :::
 
 ## 4.6 Lưu trữ và cập nhật
@@ -127,7 +127,7 @@ Kết quả thật của PyYAML (dùng trong Bài 4.5):
 
 **Bài 4.2 [code].** Chạy `bt04_phien_thieu.py`. Sửa script để đếm, trong 60 phiên gần nhất, bao nhiêu mã có trên một nửa số phiên không giao dịch. Các mã này có lọt qua bộ lọc thanh khoản 1 tỷ đồng không?
 
-**Bài 4.3.** Thí nghiệm tư duy: nếu thêm 237 mã đã huỷ niêm yết vào dữ liệu, kết quả của **danh mục ngẫu nhiên** sẽ thay đổi theo hướng nào? Còn danh mục `model_10`, vốn chọn mã có độ biến động thấp và quán tính tốt?
+**Bài 4.3.** Thí nghiệm tư duy: nếu thêm 237 mã đã huỷ niêm yết vào dữ liệu, kết quả của **danh mục ngẫu nhiên** sẽ thay đổi theo hướng nào? Còn danh mục `model_10`, vốn chọn mã có độ biến động thấp và quán tính tốt? (Đáp án thực nghiệm ở mục 14.3.)
 
 **Bài 4.4.** Đọc hàm `_sanity` trong `src/data/sources/__init__.py`. Mỗi kiểm tra chặn được loại lỗi nào của nguồn, hoặc loại dữ liệu giả mạo nào? Vì sao không chặn ngay khi có 1 phiên `high/low` mâu thuẫn?
 

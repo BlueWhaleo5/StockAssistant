@@ -129,8 +129,32 @@ def yearly() -> str:
                           label_text="Lợi nhuận từng năm: danh mục mô hình so với VN30")
 
 
+def seed_range() -> str:
+    """Cùng một cấu hình tiền ảo, 10 mô hình train với 10 nhóm seed khác nhau (reports/research/distribution_full.json)."""
+    import json
+
+    rows = json.loads((ROOT / "reports/research/distribution_full.json").read_text(encoding="utf-8"))["rows"]
+    vals = sorted(r["total_return"] * 100 for r in rows if r["config"] == "k5 R10 VN30")
+    items = [(str(i + 1), v) for i, v in enumerate(vals)]
+    med = float(pd.Series(vals).median())
+    return charts.bars(items, unit="%", decimals=0, label=(0, 9), colors=charts.BLUE, width=560, height=230,
+                       ref=(med, f"Trung vị +{charts.vn(med, 0)}%"), ref_pos="legend", ticks=[0, 50, 100, 150, 200],
+                       label_text="Tổng lợi nhuận ngoài mẫu của cấu hình tiền ảo qua 10 mô hình (xếp từ thấp đến cao)")
+
+
+def dag() -> str:
+    return charts.flow([[("start", "khoá chạy, kiểm tra khoá"), ("refresh_universe", "danh sách mã"),
+                         ("fetch_prices", "tải giá, thử lại 2 lần"), ("build_features", "đặc trưng"),
+                         ("build_research", "yếu tố, nhãn")],
+                        [("paper_trade", "sổ lệnh; mã 99 = bỏ qua"), ("notify", "gửi báo cáo"),
+                         ("backup", "sao lưu"), ("weekly_report", "báo cáo tuần"),
+                         ("finish", "ghi runs, luôn chạy")]],
+                       label_text="DAG stock_daily: mười task, mỗi task một bước của pipeline")
+
+
 FIGURES = {
     "pipeline": pipeline, "lifecycle": lifecycle, "vn30_drawdown": vn30_drawdown, "dsr": dsr,
     "hold_cost": hold_cost, "overnight": overnight, "seeds": seeds, "walk_forward": walk_forward,
     "ic_by_year": ic_by_year, "quintiles": quintiles, "params": params, "capital": capital, "yearly": yearly,
+    "seed_range": seed_range, "dag": dag,
 }

@@ -56,3 +56,14 @@
 | Trần, sàn | Upper limit, lower limit | Giá cao nhất, thấp nhất được phép trong phiên |
 | Ngày không hưởng quyền | Ex-date | Ngày giá được điều chỉnh do cổ tức hoặc tách cổ phiếu |
 | Chạy lại cho cùng kết quả | Idempotent | Chạy nhiều lần không đổi kết quả |
+| So theo cặp | Paired comparison | So hai cấu hình trên cùng một mô hình hay mẫu để triệt phần nhiễu chung |
+| Kiểm định dấu | Sign test | Kiểm định chỉ dựa vào dấu chênh lệch của từng cặp (hơn hay kém) |
+| Đầu trên bảng xếp hạng | Top tail | Các mã điểm cao nhất, nơi danh mục chỉ mua thật sự đầu tư |
+| Chỉ số ổn định phân phối | Population stability index (PSI) | Đo độ lệch phân phối của một đặc trưng so với lúc train |
+| Điều phối | Orchestration | Lập lịch, thử lại và theo dõi các bước của pipeline |
+| Đồ thị tác vụ không vòng | Directed acyclic graph (DAG) | Tập các tác vụ có thứ tự phụ thuộc, không có vòng |
+| Tích hợp liên tục | Continuous integration (CI) | Tự động chạy kiểm tra mỗi lần đẩy code |
+| Container | Container | Môi trường chạy cô lập chứa mã và thư viện cần thiết |
+| Theo dõi thí nghiệm | Experiment tracking | Lưu tham số, số liệu, kết quả và phiên bản mã của từng lần chạy |
+| Không làm gì | No-op | Lời gọi hợp lệ nhưng không có tác dụng, dùng làm mặc định an toàn |
+| Dấu vân tay | Fingerprint, hash | Mã băm của file, dùng để chứng minh file không đổi |

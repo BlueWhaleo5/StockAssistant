@@ -40,7 +40,7 @@ import figures  # noqa: E402
 OUT = HERE / "TaiLieu_TraderDinhLuong.pdf"
 TITLE = "Giao dịch định lượng: từ nền tảng đến dự án StockAssistant"
 SHORT = "Giao dịch định lượng · StockAssistant"
-VERSION = "Phiên bản 1.0 · 06/11/2026"
+VERSION = "Phiên bản 1.1 · 17/11/2026"
 BROWSERS = [
     Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
     Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),

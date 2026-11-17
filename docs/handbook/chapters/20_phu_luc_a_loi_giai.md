@@ -261,3 +261,90 @@ def test_health_three_failures():
 - khối lượng có hoặc không gồm giao dịch thoả thuận làm tín hiệu dòng tiền sai;
 - mã chuyển sàn mang biến động ±10–15% của sàn cũ;
 - phiên tham chiếu sai sau ngày nghỉ dài làm sai đặc trưng trần/sàn.
+
+## Chương 14
+
+**Bài 14.1.** Kết quả chạy `bt11_phan_phoi_seed.py` (17/11/2026):
+
+```output
+Tổng lợi nhuận mỗi nhóm seed (cùng cấu hình, chỉ khác mô hình được train):
+group         g0   g1   g2   g3   g4   g5   g6   g7   g8   g9
+config
+k5 R5 VN30   161  207  123  180  147  205  108  138  309  125
+k5 R10 VN30   59  166  113   87  106  152   61  103  145  187
+  k5 R5 VN30: nhỏ nhất +108%, trung vị +154%, lớn nhất +309%
+  k5 R10 VN30: nhỏ nhất +59%, trung vị +110%, lớn nhất +187%
+
+So rời (A của mô hình i với B của mô hình j ≠ i): A hơn B ở 76% số cặp
+So theo cặp (cùng mô hình): A hơn B ở 9/10 mô hình, chênh trung vị +44%, p = 0.021
+Khớp với kết quả công cụ distribution.py đã lưu.
+```
+
+(a) Khi so rời, kết quả của hai cấu hình trộn hai nguồn biến thiên: khác cấu hình **và** khác mô hình. Dải của chúng chồng lên nhau (R = 5 thấp nhất +108% nhưng R = 10 cao nhất +187%), nên còn 24% số cặp cho kết quả ngược. Khi so theo cặp, cùng một mô hình giữ cố định, phần biến thiên do mô hình bị triệt tiêu và chỉ còn tác động của cấu hình: R = 5 hơn ở 9/10 mô hình. Mô hình "may" (g8: 309% và 145%) giúp cả hai cấu hình, mô hình "xui" (g0, g6) kéo cả hai xuống.
+
+(b) Nếu hai cấu hình thật ra ngang nhau, số mô hình mà A hơn B là nhị thức với n = 10, xác suất 1/2. Xác suất hai phía của "≥ 9 hoặc ≤ 1 trên 10" là 2 × (C(10,9) + C(10,10)) / 2<sup>10</sup> = 2 × 11 / 1024 = 22/1024 ≈ 0,0215, khớp với p = 0,021. Một phía là 11/1024 ≈ 0,0107. Lưu ý: p nhỏ chỉ nói rằng R = 5 hơn R = 10 **trên các mô hình này**; nó không loại được thiên lệch do R = 5 được chọn sau khi đã nhìn dữ liệu.
+
+**Bài 14.2.** Thước đo gợi ý: **lợi nhuận vượt trội trung bình mỗi 10 phiên của 20% mã điểm cao nhất** (hoặc top 5), tính bằng lợi nhuận mã trừ trung bình mọi mã cùng ngày, rồi trung bình theo ngày. Nó phản ánh đúng thứ danh mục chỉ-mua đầu tư vào. Nhược điểm: (i) top 5 mỗi ngày quá ít nên rất nhiễu, top 20% ổn định hơn nhưng pha loãng; (ii) lợi nhuận 10 phiên của các ngày kề nhau chồng lấn nên t-stat phải tính trên mẫu cách nhau 10 phiên; (iii) nó chưa tính vòng quay và phí, nên vẫn cần chạy mô phỏng danh mục đầy đủ.
+
+**Bài 14.3.** Báo cáo quý chỉ được biết sau ngày công bố, trung vị khoảng 30 ngày sau cuối quý. Nếu `ep` dùng lợi nhuận quý từ ngày kết thúc quý, mô hình "biết trước" một tháng thông tin khi giá chưa phản ứng, nên yếu tố trông tốt hơn thực tế. Rủi ro còn lại của việc dùng `publicDate` của bản đang lưu: nguồn có thể đã **cập nhật số liệu sau ngày công bố** (trong dữ liệu thật, `updateDate` của quý 1/2026 muộn hơn `publicDate` khoảng hai đến ba tuần; FPT: công bố 28/04, cập nhật 18/05). Khi đó con số lưu có thể là bản sửa, còn ngày vẫn là ngày công bố đầu. Lệch này nhỏ nhưng có thể là nhìn trước nhẹ; cách giảm là thêm độ trễ an toàn vài ngày hoặc lưu lịch sử các bản công bố.
+
+**Bài 14.4.** Gợi ý kế hoạch, viết trước khi chạy:
+- **Giả thuyết:** chỉ số cơ bản là tín hiệu chậm, nên mô hình được train cho nhãn 20 phiên và có thêm chín yếu tố cơ bản sẽ tốt hơn mô hình 20 phiên không có chúng.
+- **Thước đo chính:** lợi nhuận vượt trội của top 20% mỗi 20 phiên (không phải RankIC cả tập), so theo cặp trên cùng 10 nhóm seed.
+- **Tiêu chí đạt:** cao hơn ở ít nhất 7/10 nhóm, trung vị chênh lệch dương, và cao hơn ở ít nhất 4/6 năm ngoài mẫu.
+- **Dữ liệu:** chỉ đến 30/10/2026; không dùng giai đoạn tiền ảo.
+- **Số lần thử:** một phép so sánh mô hình; ghi vào tổng số lần thử.
+- **Không được làm sau khi thấy kết quả:** đổi nhãn sang 15 hay 30 phiên, đổi tập yếu tố, nới ngưỡng 7/10, hoặc báo cáo riêng nhóm seed đẹp nhất. Mỗi thay đổi như vậy là một lần thử mới.
+
+## Chương 15
+
+**Bài 15.1.** Kết quả chạy `bt12_sql_rankic.py` (17/11/2026):
+
+```output
+Dữ liệu giả: SQL 7 ngày, pandas 7 ngày; chênh lệch lớn nhất 5.55e-17
+
+Dữ liệu thật: 1 ngày đã có kết quả thật để tính RankIC
+trade_date   model_version   n  rank_ic
+2026-11-02 rank_2026-11-02 194 0.064596
+```
+
+`RANK()` gán cho mọi giá trị trùng **cùng hạng thấp nhất** của nhóm trùng; `pandas.rank()` mặc định gán **hạng trung bình**. Với 6 lợi nhuận bằng 0 ở đầu bảng, `RANK()` cho cả sáu hạng 1, còn hạng trung bình là 3,5. Hệ số tương quan tính trên hạng sai sẽ lệch, và lệch nhiều nhất khi có nhiều giá trị trùng, đúng tình huống của lợi nhuận bằng 0 (mã không giao dịch). Công thức `RANK() + (số giá trị trùng − 1) / 2` cho ra hạng trung bình, và nhờ đó SQL khớp pandas đến 5,55 × 10<sup>−17</sup>.
+
+**Bài 15.2.** Đáp án (đã chạy thử trên `data/stock.db`, chỉ đọc):
+
+```sql
+WITH r AS (
+  SELECT portfolio, date, positions,
+         ROW_NUMBER() OVER (PARTITION BY portfolio ORDER BY date) AS rn_all,
+         ROW_NUMBER() OVER (PARTITION BY portfolio, positions = 0 ORDER BY date) AS rn_kind
+  FROM paper_equity),
+islands AS (
+  SELECT portfolio, positions = 0 AS empty, rn_all - rn_kind AS island,
+         COUNT(*) AS sessions, MAX(date) AS last_date
+  FROM r GROUP BY portfolio, empty, island)
+SELECT portfolio, sessions AS empty_sessions
+FROM islands i
+WHERE empty = 1 AND last_date = (SELECT MAX(date) FROM paper_equity WHERE portfolio = i.portfolio);
+```
+
+```output
+ portfolio  empty_sessions
+  model_10              12
+model_10_r5              12
+```
+
+`etf` không xuất hiện vì phiên cuối của nó không rỗng (nó có 1 phiên rỗng ở ngày đầu, nhưng đó không phải chuỗi đang diễn ra). Hai `ROW_NUMBER()` lệch nhau cho cùng một hiệu số trong một chuỗi liên tiếp cùng loại (rỗng hoặc không rỗng).
+
+**Bài 15.3.** `fetch_prices` tải **tăng dần** và ghi đè phần chồng lấn 10 ngày, nên chạy lại cho cùng trạng thái cuối: **idempotent**, thử lại an toàn. `paper_trade` ghi sổ lệnh, cập nhật số dư và vị thế; nếu một lần thử dở dang rồi lần sau chạy lại, ta không chắc trạng thái lần trước. (Trong mã hiện tại giao dịch cơ sở dữ liệu chỉ ghi khi hoàn tất nên thực tế an toàn hơn vẻ ngoài, nhưng chính sách thận trọng là không tự thử lại, để con người nhìn nguyên nhân.) Điều kiện để thử lại an toàn: (i) cùng đầu vào cho cùng kết quả; (ii) không ghi dở (hoặc ghi toàn bộ hoặc không gì cả); (iii) không có tác dụng phụ ra ngoài (như gửi thông báo trùng).
+
+**Bài 15.4.** Gợi ý quy trình:
+1. Chạy Airflow trên **bản sao** vài ngày; mỗi ngày so `paper_equity` và `predictions` của bản sao với bản thật (phải khớp).
+2. Chốt một ngày làm việc bình thường, sau khi lần chạy 15:30 của Task Scheduler hoàn tất.
+3. **Tắt** tác vụ trong Task Scheduler. Kiểm tra bằng cách chạy tay một lần `Get-ScheduledTask`.
+4. Trỏ `STOCK_STATE` về dự án thật, khởi động cụm, rồi **bật (unpause) DAG** (nhớ rằng nó chạy ngay một lần cho khung 15:30 gần nhất; nếu ngày đó đã xử lý xong thì `paper_trade` báo "không có phiên mới" và bỏ qua).
+5. Điều kiện để tiến: lần chạy đầu thành công, `runs` có dòng mới, báo cáo được gửi. Điều kiện quay lại: lần chạy lỗi hoặc dashboard thiếu dòng `runs`.
+6. **Quay lại:** tạm dừng DAG, bật lại Task Scheduler. Vì `live.daily` tự xử lý bù các phiên bị lỡ nên không mất phiên nào.
+7. Sao lưu `data/stock.db` trước khi chuyển.
+
+**Bài 15.5.** Chạy nghiên cứu **trong container** (ảnh dev cộng MLflow). Ưu: cách ly cả hệ điều hành, tái lập tốt, không có nguy cơ đổi thư viện của máy. Nhược: chậm hơn khi đọc 500 MB dữ liệu qua thư mục gắn từ Windows, ảnh lớn, nhiều bước hơn cho người mới. Môi trường ảo riêng nhẹ hơn và đủ cho mục đích ở đây; container đáng cân nhắc khi cần chạy giống hệt trên nhiều máy.
+

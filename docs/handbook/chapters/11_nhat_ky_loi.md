@@ -26,8 +26,18 @@ Chương này gom mọi lỗi thật và mọi "cám dỗ" đã gặp trong dự
 | 18 | Vận hành | Log giả lẫn vào log thật | Test ghi cùng file log | `LOG_FILE` + `tests/conftest.py` | 10 |
 | 19 | Bảo mật | Quy tắc kiểm tra mới chặn nhầm 299/411 file | Ngưỡng đặt theo trực giác | Hiệu chỉnh trên dữ liệu thật trước khi bật | 4 |
 | 20 | Bảo mật | Nạp pickle có thể chạy mã lạ | Định dạng pickle | Mã băm SHA-256 đi kèm; sai thì train lại | 10 |
+| 21 | Nghiên cứu | RankIC tăng nhưng lợi nhuận danh mục giảm (P1, P2b) | RankIC đo cả tập mã; danh mục chỉ mua dùng đầu bảng | Đo thêm lợi nhuận vượt trội của top 5 và top 20% | 14 |
+| 22 | Nghiên cứu | Cùng cấu hình, kết quả từ +59% đến +187% | Mỗi lần train lại với seed khác cho một mô hình khác | Chạy nhiều nhóm seed, báo phân phối, so theo cặp | 14 |
+| 23 | Nghiên cứu | Yếu tố tốt (`ep`, t = 4,1) làm mô hình tệ hơn | Giả thuyết: đặc trưng đổi chậm bị dùng như "chứng minh thư" của từng mã. Chuẩn hoá thành thứ hạng không giúp | Kết hợp tuyến tính hoặc mô hình riêng cho khoảng giữ dài | 14 |
+| 24 | Nghiên cứu | Khối ngoại mua ròng ngược chiều trong mẫu rồi biến mất ngoài mẫu | Quy tắc chọn "t ≥ 2 trong mẫu" chọn cả nhiễu | Tiêu chí viết trước; luôn kiểm tra ngoài mẫu | 14 |
+| 25 | Mô phỏng | Mã được mua nhờ ràng buộc ngành bị bán ngay lần sau | Vùng đệm tính trên bảng xếp hạng gốc | Tính vùng đệm trên bảng đã áp ràng buộc; test | 14 |
+| 26 | Dữ liệu | Bốn mã khối ngoại bị loại vì tỉ lệ sở hữu âm | Vài phiên lỗi lẻ tẻ năm 2018 | Bỏ giá trị của phiên lỗi, chỉ loại mã khi quá 1% số phiên lỗi | 14 |
+| 27 | Dữ liệu | 2,4% số quý UPCoM bị nhận nhầm là HOSE | Suy sàn chỉ từ biên độ; mã ít biến động không lộ ra | Thêm dấu hiệu bước giá 100 đồng; đo sai số trên mã đã biết sàn | 14 |
+| 28 | Hạ tầng | Cài MLflow có thể đổi phiên bản thư viện của pipeline thật | Một môi trường cho mọi việc | Môi trường riêng ghim theo lock; dấu vân tay trước và sau | 15 |
+| 29 | Hạ tầng | `import mlflow` thành công dù chưa cài | Thư mục dữ liệu trùng tên thư viện | Đổi tên thành `mlflow-data`; kiểm tra thuộc tính của gói | 15 |
+| 30 | Hạ tầng | Bật DAG sau 15:30 chạy ngay một lần | Airflow chạy bù khung giờ gần nhất dù `catchup=False` | Tạo DAG ở trạng thái tạm dừng; ghi vào quy trình chuyển đổi | 15 |
 
-## 11.2 Mười hai bài học lớn
+## 11.2 Mười tám bài học lớn
 
 1. **Kết quả tốt bất thường là triệu chứng của lỗi** cho đến khi chứng minh ngược lại (AUC = 1,000; tương quan −0,536 của đặc trưng rò rỉ).
 2. **Đo ở mức giá bạn thật sự khớp được.** Lợi thế của mã đột biến nằm hết trong cú nhảy qua đêm.
@@ -41,6 +51,12 @@ Chương này gom mọi lỗi thật và mọi "cám dỗ" đã gặp trong dự
 10. **Hai cài đặt độc lập khớp nhau là bằng chứng mạnh** (sổ lệnh ảo và bộ mô phỏng, sai số 10<sup>−12</sup>).
 11. **Mọi quy tắc mới, kể cả quy tắc an toàn, phải thử trên dữ liệu thật trước khi bật.**
 12. **Thiết kế chiến lược theo vốn thật.** Cùng một tín hiệu: +4,8% với 2 triệu, +147% với 10 triệu.
+13. **Với danh mục chỉ mua, đo đầu trên của bảng xếp hạng.** RankIC của cả tập mã có thể tăng khi lợi nhuận danh mục giảm.
+14. **Kết quả của một chiến lược là một phân phối.** Cùng cấu hình cho +59% đến +187%; so sánh theo cặp trên cùng mô hình.
+15. **Tiêu chí viết trước và kết quả âm là phát hiện.** Bốn hướng mở rộng không đạt, và quy trình đủ chặt để không nới tiêu chí sau khi nhìn.
+16. **Yếu tố tốt riêng lẻ chưa chắc làm mô hình tốt hơn.** Cách đưa vào mô hình quan trọng ngang với yếu tố.
+17. **Cách ly khi thay đổi hệ thống đang chạy.** Môi trường riêng, bản sao dữ liệu, gắn chỉ đọc, dấu vân tay trước và sau.
+18. **Mặc định tắt cho mọi thứ tự động mới.** DAG tạm dừng, theo dõi thí nghiệm không làm gì khi không có thư viện, chỉ một nơi chạy pipeline.
 
 ## 11.3 Danh sách kiểm tra cho dự án tiếp theo
 
@@ -57,6 +73,9 @@ Trước khi tin một kết quả, đánh dấu từng mục:
 - ☐ Đã xem kết quả từng năm, đổi seed, tăng chi phí, bỏ vài lệnh tốt nhất.
 - ☐ Đã ghi rõ những giả định còn lạc quan và sai lệch còn tồn tại (ví dụ sai lệch sống sót).
 - ☐ Có kế hoạch tiền ảo với tiêu chí đánh giá viết trước.
+- ☐ Với chiến lược chỉ mua: đã đo lợi nhuận vượt trội của top k và top 20%, không chỉ RankIC.
+- ☐ So sánh hai cấu hình bằng cách chạy nhiều nhóm seed và so theo cặp, không bằng hai con số rời.
+- ☐ Mọi thay đổi trên hệ thống đang chạy có môi trường riêng, bản sao dữ liệu và bằng chứng (dấu vân tay) rằng đường chạy thật không đổi.
 
 :::bai-tap
 **Bài 11.1.** Chọn 3 lỗi trong bảng mà bạn nghĩ mình dễ mắc nhất. Với mỗi lỗi, viết một test tự động có thể bắt được nó trong dự án tiếp theo.

@@ -2,7 +2,7 @@
 
 File đọc: [TaiLieu_TraderDinhLuong.pdf](TaiLieu_TraderDinhLuong.pdf).
 
-Tài liệu gồm 13 chương và 5 phụ lục: kiến thức nền, cách từng khái niệm được dùng trong dự án, các lỗi đã gặp, bài học, bài tập chạy trên dữ liệu thật, dự án mở rộng và phần chuẩn bị phỏng vấn. Mọi số liệu lấy từ `docs/PLAN.md`, `docs/RESEARCH_PLAN.md`, `reports/research/` và kết quả chạy bài tập ngày 06/11/2026.
+Tài liệu gồm 15 chương và 5 phụ lục: kiến thức nền, cách từng khái niệm được dùng trong dự án, các lỗi đã gặp, bài học, bài tập chạy trên dữ liệu thật, dự án mở rộng và phần chuẩn bị phỏng vấn. Mọi số liệu lấy từ `docs/PLAN.md`, `docs/RESEARCH_PLAN.md`, `reports/research/` và kết quả chạy bài tập ngày 06/11/2026 và 17/11/2026 (Chương 14, 15, bài tập `bt11` và `bt12`).
 
 ## Cấu trúc
 

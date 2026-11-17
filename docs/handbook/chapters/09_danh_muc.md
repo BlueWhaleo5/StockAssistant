@@ -51,6 +51,10 @@ Bảng trên cho thấy R = 5 lãi nhiều nhất. Rất dễ muốn đổi cấ
 3. **Khoảng cách nằm trong vùng nhiễu.** Danh mục ngẫu nhiên cùng cấu hình dao động từ −27% đến +50%. Chênh lệch giữa +243% và +155% trên một giai đoạn duy nhất là bằng chứng yếu.
 4. **Có cách kiểm tra hợp lệ:** thêm một danh mục ảo "bóng" với R = 5 từ hôm nay, viết trước tiêu chí so sánh, và để dữ liệu mới quyết định sau 3 tháng.
 
+:::luu-y
+**Cập nhật 11/2026.** Công cụ phân phối (Chương 14) chạy lại cấu hình này trên mười mô hình train với mười nhóm seed khác nhau. Cấu hình đang chạy cho +59% đến +187% tùy mô hình, nên lý do số 3 ở trên còn mạnh hơn dự đoán. R = 5 hơn R = 10 ở 9/10 mô hình (p = 0,02), nên lợi thế không phải do may mắn với seed; nhưng vì R = 5 được chọn sau khi nhìn đúng giai đoạn dữ liệu này, kết luận vẫn chờ danh mục bóng `model_10_r5` chạy bằng dữ liệu mới.
+:::
+
 :::bai-hoc
 **Kết quả đẹp trên dữ liệu đã nhìn là giả thuyết, không phải kết luận.** Cách biến nó thành kết luận là kiểm tra trên dữ liệu mới với tiêu chí viết trước. Khi tiền ảo đang chạy, thêm danh mục bóng thì rẻ; sửa cấu hình chính thì phá hỏng phép thử.
 :::
@@ -109,7 +113,7 @@ Họ `model_10` thắng VN30 ở 3/6 năm (2021, 2022, 2023 sát nút) và thua 
 - Tập mã nghiên cứu chủ yếu là mã vừa và nhỏ. Chia đều vốn vào **50 mã thanh khoản cao nhất**, chưa tính phí, chỉ được **+3,4%** trong khi VN30 +51,3%.
 - Giới hạn mô hình vào 50 mã lớn cũng không giúp: kết quả từ −30% đến +25%, thua VN30 ở 5–6/6 năm.
 
-Muốn bám VN30 đúng cách cần **dữ liệu vốn hoá theo thời gian** để biết tỷ trọng thật của từng mã, và dự án chưa có (dự án mở rộng P2).
+Muốn bám VN30 đúng cách cần **dữ liệu vốn hoá theo thời gian** để biết tỷ trọng thật của từng mã, và ban đầu dự án chưa có (dự án mở rộng P2; vốn hoá theo ngày nay đã lấy được từ VCI IQ, xem Chương 14).
 
 ## 9.9 Các thước đo rủi ro nên theo dõi
 
@@ -117,7 +121,7 @@ Muốn bám VN30 đúng cách cần **dữ liệu vốn hoá theo thời gian** 
 |---|---|---|
 | Sụt giảm | Lỗ lớn nhất từ đỉnh? | MaxDD 17–31% (có lớp rủi ro, vốn ≥ 10 triệu) |
 | Tập trung | Một mã sập thì mất bao nhiêu? | 5 mã chia đều: mỗi mã 20% danh mục |
-| Ngành | Các mã có cùng ngành không? | Chưa giới hạn ngành (dự án mở rộng P7) |
+| Ngành | Các mã có cùng ngành không? | Đã thử giới hạn ngành (P7, Chương 14): chưa đạt tiêu chí nên chưa dùng |
 | Thị trường (beta) | Danh mục đi theo VN30 bao nhiêu? | Chưa đo; nên thêm vào báo cáo |
 | Thanh khoản | Bán hết mất bao lâu? | Tập mã ≥ 1 tỷ đồng/phiên, lệnh vài triệu: không đáng kể |
 | Kẹt sàn | Không bán được khi sàn liên tiếp | Đếm `stuck_sell_days`; cảnh báo giảm cho mã đang giữ |

@@ -1,10 +1,16 @@
 # Chương 12. Dự án mở rộng
 
+**Cập nhật 17/11/2026.** P1, P2, P3 và P7 (phần ràng buộc ngành) đã làm, và P10 làm một phần; kết quả chi tiết ở Chương 14. Chưa làm: P4, P5, P6, P8, P9. Phần mô tả ban đầu của từng dự án được giữ nguyên để bạn thấy kế hoạch trước khi biết kết quả.
+
 Mười dự án dưới đây nối tiếp StockAssistant, xếp gần đúng theo thứ tự nên làm. Mỗi dự án đủ lớn để học được một kỹ năng mới, đủ nhỏ để làm xong trong vài tuần, và đều có thể kể trong buổi phỏng vấn. Quy tắc chung: **viết tiêu chí thành công trước khi bắt đầu**, làm trên một nhánh git riêng, và không đổi cấu hình tiền ảo đang chạy.
 
 Độ khó: ★ dễ · ★★ vừa · ★★★ khó.
 
 ## P1. Dòng tiền khối ngoại và tự doanh ★★
+
+:::du-an Trạng thái: đã làm, không đạt
+Nguồn là VCI IQ. Khối ngoại mua ròng ngược chiều trong mẫu rồi biến mất ngoài mẫu; áp lực lệnh đặt ổn định nhưng đổi nhanh. Thêm 11 yếu tố vào mô hình làm RankIC tăng ở 9/10 nhóm seed nhưng lợi nhuận giảm ở 7/10. Tự doanh bị bỏ vì nguồn công khai chỉ có khoảng một năm lịch sử. Xem mục 14.4.
+:::
 
 - **Mục tiêu:** kiểm tra xem mua/bán ròng của khối ngoại và tự doanh công ty chứng khoán có dự báo được lợi nhuận tương đối không.
 - **Dữ liệu:** giá trị mua ròng theo ngày của từng mã. Tìm endpoint ở KBS/VCI bằng cách làm giống `src/data/sources/`.
@@ -18,6 +24,10 @@ Mười dự án dưới đây nối tiếp StockAssistant, xếp gần đúng t
 
 ## P2. Yếu tố cơ bản và vốn hoá theo thời gian ★★★
 
+:::du-an Trạng thái: đã làm, không đạt
+Báo cáo quý có ngày công bố (VCI IQ), độ trễ trung vị 30 ngày. `ep` là yếu tố đơn lẻ mạnh nhất (t = 4,1) nhưng đưa vào mô hình làm RankIC thấp hơn ở 10/10 nhóm seed. P2b (thứ hạng trong ngày, kết hợp tuyến tính) cũng không đạt. Xem mục 14.5.
+:::
+
 - **Mục tiêu:** thêm yếu tố giá trị (P/E, P/B), chất lượng (ROE, biên lợi nhuận), quy mô; có tỷ trọng vốn hoá để bám VN30 đúng cách.
 - **Dữ liệu:** báo cáo tài chính quý **kèm ngày công bố**, số cổ phiếu lưu hành theo thời gian.
 - **Cách làm:** ghép bằng `pd.merge_asof` theo **ngày công bố** (không phải ngày kết thúc quý), thêm độ trễ an toàn vài ngày; kiểm tra cắt dữ liệu cho mọi yếu tố mới.
@@ -25,6 +35,10 @@ Mười dự án dưới đây nối tiếp StockAssistant, xếp gần đúng t
 - **Kỹ năng:** dữ liệu đúng thời điểm, nối bảng theo thời gian. Đây là kỹ năng được hỏi rất nhiều trong phỏng vấn.
 
 ## P3. Đưa mã đã huỷ niêm yết vào dữ liệu ★★
+
+:::du-an Trạng thái: đã làm
+219 mã từng ở HOSE được suy ra từ biên độ giá và bước giá (sai số 2–3% số quý). `model_10` gần như không bị ảnh hưởng; sai lệch có thật ở cấp tập mã. Xem mục 14.3.
+:::
 
 - **Mục tiêu:** đo **độ lớn** của sai lệch sống sót trong mọi kết quả hiện có.
 - **Dữ liệu:** 237 mã huỷ niêm yết VCI còn lịch sử giá.
@@ -52,6 +66,10 @@ Mười dự án dưới đây nối tiếp StockAssistant, xếp gần đúng t
 
 ## P7. Danh mục có ràng buộc và mô hình rủi ro ★★★
 
+:::du-an Trạng thái: làm một phần, không đạt
+Chỉ làm ràng buộc ngành: giới hạn 1 mã mỗi ngành cải thiện mọi chỉ số nhưng trượt tiêu chí Sharpe đã đặt trước. Chưa làm tối ưu rủi ro và hiệp phương sai co rút. Xem mục 14.6.
+:::
+
 - **Mục tiêu:** thay chia đều bằng tỷ trọng có kiểm soát rủi ro: giới hạn ngành, tỷ trọng nghịch đảo độ biến động, ma trận hiệp phương sai co rút (shrinkage).
 - **Tiêu chí:** cùng tín hiệu, MaxDD hoặc độ biến động giảm mà lợi nhuận ngoài mẫu không giảm quá 10%.
 - **Kỹ năng:** tối ưu danh mục, ước lượng hiệp phương sai, đo beta với VN30.
@@ -68,6 +86,10 @@ Mười dự án dưới đây nối tiếp StockAssistant, xếp gần đúng t
 - **Bẫy:** đặc trưng "cả ngày" không dùng được; phải tính lại mọi thứ trên dữ liệu đến 14:15.
 
 ## P10. Báo cáo nghiên cứu tự động hằng tuần ★
+
+:::du-an Trạng thái: làm một phần
+Báo cáo tuần dạng văn bản (`src/paper/weekly.py`) tự gửi khi tuần khép lại, có RankIC thực tế, độ lệch dữ liệu (PSI) và sức khoẻ pipeline. Chưa dựng thành PDF hay trang dashboard. Xem mục 15.7.
+:::
 
 - **Mục tiêu:** mỗi thứ Sáu tự tạo một báo cáo: RankIC thực tế theo tuần, tiền ảo so với mô phỏng cùng kỳ, IC của từng yếu tố trong 3 tháng gần nhất, sức khoẻ pipeline.
 - **Cách làm:** tái dùng `docs/handbook/build.py` (Markdown → PDF) hoặc dashboard; gửi tóm tắt qua Telegram.

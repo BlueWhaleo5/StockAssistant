@@ -27,11 +27,27 @@ Bảng tra nhanh: mỗi file của dự án chứa khái niệm nào và đượ
 | `src/paper/engine.py` | Sổ lệnh ảo `Book`: `fill`, `mark`, `decide` | 10 |
 | `src/paper/live.py` | Tiền ảo hằng ngày, train lại, lưu dự đoán, RankIC thực tế, báo cáo | 8, 10 |
 | `src/storage/db.py`, `backup.py` | Bảng SQLite; sao lưu có kiểm tra toàn vẹn | 4, 10 |
-| `src/notify/telegram.py` | Gửi tin nhắn an toàn, che token | 10 |
+| `src/notify/channels.py` | Thông báo đa kênh (email, ntfy, Teams, Slack, Discord, WhatsApp, Telegram); chỉ HTTPS, che bí mật | 10, 15 |
 | `src/utils/safety.py` | Kiểm tra mã, che bí mật, pickle có mã băm | 10 |
 | `src/utils/logging.py` | Log xoay vòng; `LOG_FILE` | 10 |
 | `daily_run.py` | Pipeline hằng ngày, khoá, cảnh báo sức khoẻ, sao lưu | 10 |
 | `dashboard/app.py` | Dashboard Streamlit 5 tab | 10 |
-| `tests/` | 157 test: chống rò rỉ, mô phỏng, tiền ảo, an toàn | 6, 7, 10 |
+| `tests/` | 222 test: chống rò rỉ, mô phỏng, tiền ảo, an toàn, SQL, bước pipeline, thông báo | 6, 7, 10, 15 |
+| `src/paper/weekly.py` | Báo cáo tuần: danh mục, RankIC thực tế, độ lệch dữ liệu (PSI), vận hành | 10, 15 |
+| `src/pipeline/steps.py` | Mười bước của pipeline, chạy độc lập cho Airflow; mã thoát 99 = bỏ qua | 15 |
+| `src/storage/queries.py`, `src/storage/sql/*.sql` | Truy vấn SQL có tên: `live_ic`, `equity_weekly`, `run_streaks` | 15 |
+| `src/data/former.py` | Mã đã rời HOSE: tải, suy ra sàn theo biên độ và bước giá (P3) | 14 |
+| `src/data/flows.py` | Dòng tiền khối ngoại và số liệu phiên từ VCI IQ (P1) | 14 |
+| `src/data/fundamentals.py` | Báo cáo tài chính quý kèm ngày công bố (P2) | 14 |
+| `src/research/survivorship.py` | Sai lệch sống sót, ba biến thể dữ liệu (P3) | 14 |
+| `src/research/distribution.py` | Phân phối kết quả qua nhiều nhóm seed, so theo cặp, kiểm định dấu | 14 |
+| `src/research/flow_factors.py`, `fundamental_factors.py`, `p2b.py`, `sectors.py` | Các thí nghiệm P1, P2, P2b, P7 | 14 |
+| `src/research/tracking.py` | Lớp bao MLflow; không làm gì khi thiếu thư viện | 15 |
+| `src/utils/console.py` | UTF-8 cho console Windows | 15 |
+| `pyproject.toml` | Cấu hình pytest, ruff, mypy và đóng gói | 15 |
+| `.github/workflows/ci.yml` | CI: ruff, mypy, pytest, build Docker | 15 |
+| `Dockerfile`, `docker-compose.yml` | Ảnh chạy và ảnh dev; bốn dịch vụ | 15 |
+| `airflow/` | Ảnh và compose của Airflow; DAG `stock_daily` | 15 |
+| `scripts/mlflow_backfill.py`, `mlflow_ui.ps1`, `airflow_env.py` | Nạp lại thí nghiệm cũ vào MLflow, mở giao diện, sinh bí mật Airflow | 15 |
 | `docs/PLAN.md`, `docs/RESEARCH_PLAN.md` | Kế hoạch, kết quả, nhật ký quyết định | 1 |
 | `docs/handbook/` | Tài liệu này: chương Markdown, hình, bài tập, công cụ dựng PDF | |

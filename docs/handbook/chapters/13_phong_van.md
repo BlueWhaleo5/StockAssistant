@@ -10,6 +10,7 @@ Chương này giúp bạn biến StockAssistant thành lợi thế trong phỏng
 | Quant developer | Lập trình, cấu trúc dữ liệu, thiết kế hệ thống, kiểm thử, hiệu năng | Chương 4, 7, 10; mục 13.5–13.6 |
 | Quant trader | Xác suất nhanh, tính nhẩm, ra quyết định khi bất định, rủi ro | Chương 2, 3, 9; mục 13.4 |
 | Data scientist tại CTCK/fintech | pandas/SQL, thống kê ứng dụng, trình bày cho người không chuyên | Chương 3–5; mục 13.5 |
+| Data / ML engineer | Pipeline dữ liệu, SQL, kiểm thử, Docker, điều phối (Airflow), theo dõi thí nghiệm, vận hành an toàn | Chương 4, 10, 15; mục 13.5–13.6 |
 | Risk | Sụt giảm, VaR, kịch bản, chi phí, giới hạn | Chương 3, 9 |
 
 ## 13.2 Kể về StockAssistant
@@ -33,7 +34,8 @@ Chương này giúp bạn biến StockAssistant thành lợi thế trong phỏng
 | Tín hiệu | `model_10`: RankIC 0,044, t 3,5, dương 61% số ngày; 5 nhóm đơn điệu từ −0,38% đến +0,44% mỗi kỳ |
 | Danh mục | Vốn 10 triệu: trung vị +147% so với VN30 +51,3%; MaxDD trung vị 21% |
 | Khiêm tốn | Thắng chủ yếu nhờ 2021–2022; DSR ≤ 0,46 sau khoảng 300 lần thử; trượt giá 0,5% xoá gần hết lợi thế |
-| Kỹ thuật | Walk-forward 12 fold, khoảng đệm 11 phiên; 157 test; pipeline tự động có sao lưu, khoá, cảnh báo |
+| Kỹ thuật | Walk-forward 12 fold, khoảng đệm 11 phiên; 222 test, `ruff` và `mypy` sạch, CI; pipeline tự động có sao lưu, khoá, cảnh báo; Docker và Airflow đã thử trên bản sao |
+| Giai đoạn 2.0 | Bốn hướng mở rộng đều không đạt tiêu chí viết trước. Cùng cấu hình cho +59% đến +187% chỉ vì seed. RankIC tăng không đồng nghĩa lợi nhuận tăng (khối ngoại, chỉ số cơ bản). `ep`: t = 4,1 nhưng làm mô hình tệ hơn |
 
 ### Phiên bản 10 phút
 
@@ -41,7 +43,7 @@ Chương này giúp bạn biến StockAssistant thành lợi thế trong phỏng
 
 :::phong-van Câu hỏi nối tiếp hay gặp
 - **"Điểm yếu lớn nhất của kết quả?"** Một giai đoạn ngoài mẫu duy nhất; sai lệch sống sót; trượt giá lô lẻ chưa đo thật; xấp xỉ T+2 hơi lạc quan.
-- **"Nếu có thêm một tháng?"** Đo trượt giá thật (P4), đưa mã huỷ niêm yết vào dữ liệu (P3), thêm dữ liệu khối ngoại (P1).
+- **"Nếu có thêm một tháng?"** Đo trượt giá thật (P4), đưa mã huỷ niêm yết vào dữ liệu (P3), thêm dữ liệu khối ngoại (P1). Hai hướng sau đã làm ở giai đoạn 2.0 (Chương 14) và đều cho kết quả âm, nên câu trả lời hiện nay nên là: đo trượt giá thật, mô hình riêng cho khoảng giữ 20 phiên, và đo đuôi trên của bảng xếp hạng.
 - **"Vì sao không dùng deep learning?"** Tín hiệu trên nhiễu quá thấp; với dữ liệu bảng, cây quyết định ngang ngửa; ngân sách phức tạp nên dành cho dữ liệu mới.
 - **"Bạn học được gì?"** Chọn một bài học có câu chuyện: kết quả đẹp là triệu chứng lỗi (AUC = 1,000), hoặc đo ở giá khớp được thật (cú nhảy qua đêm).
 :::
@@ -85,6 +87,13 @@ Chương này giúp bạn biến StockAssistant thành lợi thế trong phỏng
 21. **Nối dữ liệu cơ bản vào giá sao cho đúng thời điểm?** `merge_asof` theo **ngày công bố**, hướng về quá khứ, theo từng mã, thêm độ trễ an toàn.
 22. **Pipeline hằng ngày cần những tính chất gì?** Chạy lại cho cùng kết quả (idempotent); bỏ qua khi không có phiên mới; ngưỡng lỗi rõ ràng; ghi lại mọi lần chạy; cảnh báo; sao lưu; khoá chạy trùng.
 23. **Bảo vệ máy khi tự động tải dữ liệu thế nào?** Danh sách máy chủ cho phép, TLS, không đi theo chuyển hướng, giới hạn kích thước, kiểm tra kiểu và giá trị, không nạp định dạng chạy được mã, bí mật ở một chỗ và không vào log.
+24. **RankIC tăng nhưng lợi nhuận giảm. Vì sao?** RankIC đo cả tập mã. Phần tăng có thể nằm ở nhóm đáy (nhận ra mã xấu), vô dụng với danh mục chỉ mua. Phải đo lợi nhuận vượt trội của top k và top 20%. Ví dụ thật: thêm dữ liệu khối ngoại.
+25. **Hai cấu hình cho kết quả khác nhau, làm sao biết cái nào hơn?** Kết quả là phân phối qua nhiều lần train. Chạy nhiều nhóm seed, so theo cặp trên cùng mô hình, dùng kiểm định dấu, và nhớ rằng ghép cặp không chữa được thiên lệch do chọn cấu hình sau khi nhìn dữ liệu.
+26. **Vì sao yếu tố có t = 4,1 lại làm mô hình tệ hơn?** Hai tín hiệu độc lập lẽ ra gộp lại tốt hơn; vấn đề nằm ở cách mô hình học. Giả thuyết: đặc trưng đổi chậm bị dùng như nhận dạng từng mã. Nêu rõ đó là giả thuyết chưa kiểm tra, và cách chữa đã thử (thứ hạng trong ngày) không giúp.
+27. **Airflow hơn Task Scheduler ở đâu, và khi nào không nên chuyển?** Hơn ở thử lại từng bước, quan sát, bỏ qua theo điều kiện. Nhưng thêm nhiều thành phần có thể hỏng cho một pipeline chạy một lần mỗi ngày; không chuyển giữa phép thử đang chạy khi chưa có lợi ích rõ.
+28. **Làm sao thay đổi hệ thống đang chạy mà không phá phép thử?** Môi trường riêng, bản sao dữ liệu, gắn chỉ đọc, mặc định tắt, tránh khung giờ chạy, và dấu vân tay SHA-256 của đường chạy thật trước và sau.
+29. **Một bước pipeline nên thử lại khi nào?** Khi nó idempotent: chạy lại cùng đầu vào cho cùng trạng thái cuối và không ghi dở. `fetch_prices` (tải tăng dần) thử lại được; `paper_trade` (ghi sổ lệnh) thì không tự thử lại.
+30. **CI của dự án này kiểm tra gì và vì sao test phải chạy không cần dữ liệu?** `ruff`, `mypy`, `pytest`, build Docker. Máy CI không có `data/`; test dùng dữ liệu tổng hợp nên chạy được ở mọi nơi, và đó là điều đã được kiểm chứng trên bản sao không có dữ liệu.
 
 ## 13.4 Xác suất nhanh
 
@@ -101,9 +110,9 @@ Chương này giúp bạn biến StockAssistant thành lợi thế trong phỏng
 Ở vòng xác suất, người phỏng vấn đánh giá **cách bạn suy nghĩ** nhiều hơn đáp án. Nói to các bước: đặt biến, viết phương trình, kiểm tra trường hợp biên, ước lượng nhanh để kiểm tra lại. Câu 4 là cách tốt để nói về Chương 7: "đây là lý do một danh mục 70 lệnh không chứng minh được gì".
 :::
 
-## 13.5 Lập trình với pandas
+## 13.5 Lập trình với pandas và SQL
 
-Năm việc thường gặp, kèm lời giải ngắn:
+Năm việc pandas thường gặp, kèm lời giải ngắn:
 
 ```python
 # (a) Thứ hạng phần trăm trong ngày (nhãn xếp hạng)
@@ -125,6 +134,18 @@ max_dd = (equity / equity.cummax() - 1).min()
 ```
 
 Câu hỏi bẫy hay gặp: "Đoạn `df['ma20'] = df['close'].rolling(20).mean()` trên bảng dài nhiều mã sai ở đâu?" Trả lời: cửa sổ trượt chạy qua ranh giới giữa các mã, nên 19 dòng đầu của mỗi mã dùng giá của mã trước. Phải `groupby("symbol")`. Ngoài ra, nếu bảng chưa sắp xếp theo ngày thì kết quả vô nghĩa.
+
+Việc thứ sáu là SQL, thường xuất hiện cùng pandas ở vị trí kỹ sư dữ liệu:
+
+```sql
+-- (f) Hạng của điểm dự đoán trong từng ngày, và số mã mỗi ngày (hàm cửa sổ)
+SELECT trade_date, symbol,
+       RANK() OVER (PARTITION BY trade_date ORDER BY probability DESC) AS rank_in_day,
+       COUNT(*) OVER (PARTITION BY trade_date) AS names
+FROM predictions;
+```
+
+Câu hỏi nối tiếp: "Làm sao tính tương quan hạng trong SQL khi không có hàm tương quan?" Trả lời: tính hạng bằng `RANK()` cộng nửa số giá trị trùng, rồi dùng công thức Pearson trên các hạng (xem `src/storage/sql/live_ic.sql`).
 
 ## 13.6 Thiết kế hệ thống
 
@@ -163,3 +184,6 @@ Khung trả lời, có thể minh hoạ bằng chính StockAssistant:
 - ☐ Giải thích được trong 1 phút: RankIC, Deflated Sharpe, nhãn xếp hạng, vùng đệm.
 - ☐ Ôn lại Chương 3, 6, 7. Đó là nơi câu hỏi khó nhất thường rơi vào.
 - ☐ Chuẩn bị một trang tóm tắt dự án và đường dẫn đến mã nguồn sạch, có README.
+- ☐ Giải thích được vì sao RankIC tăng nhưng lợi nhuận có thể giảm (Chương 14) và so sánh hai cấu hình bằng phép so theo cặp.
+- ☐ Vẽ được DAG `stock_daily` và nói được vì sao `paper_trade` không tự thử lại (Chương 15).
+- ☐ Chạy được `docker compose run --rm status` và giải thích từng lựa chọn bảo mật trong `docker-compose.yml`.

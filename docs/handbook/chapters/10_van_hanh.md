@@ -77,6 +77,13 @@ Trạng thái ngày 06/11/2026 (Bài 10.1):
 | 04/11 | 17:38 | success | 331 giây | Bắt đầu muộn hơn lịch 15:30 |
 | 05/11 | 15:30 | success | 533 giây | |
 | 06/11 | 15:30 | success | 971 giây | Nguồn chậm: riêng tải dữ liệu 909 giây, so với 304–506 giây các ngày trước |
+| 09/11 | 15:30 | success | 369 giây | |
+| 10/11 | 15:50 | success | 388 giây | Bắt đầu muộn 20 phút so với lịch |
+| 11/11 | 16:17 | success | 378 giây | Bắt đầu muộn 47 phút |
+| 12/11 | 15:30 | success | 391 giây | |
+| 13/11 | 15:30 | success | 399 giây | |
+| 16/11 | 15:30 | success | 832 giây | |
+| 17/11 | 15:30 | success | 550 giây | |
 
 :::du-an
 Lịch Task Scheduler "StockAssistant Daily": thứ Hai đến thứ Sáu lúc 15:30; nếu lỡ giờ (máy tắt) thì chạy bù khi máy bật; giới hạn 2 giờ mỗi lần; chỉ chạy khi người dùng đang đăng nhập Windows. Script gọi là `scripts/run_daily.ps1`.
@@ -126,7 +133,19 @@ Công cụ không mở ra Internet, nhưng **mỗi ngày nó tải dữ liệu t
 Bảo mật tốt cho công cụ cá nhân không cần phức tạp. Ba câu hỏi đủ dùng: **dữ liệu từ ngoài vào có thể làm gì máy mình?** (chặn ở cửa), **file trên đĩa có thể bị thay không?** (kiểm mã băm), **bí mật nằm ở đâu?** (một chỗ, khoá quyền, không vào log). Và như mọi thay đổi khác, kiểm tra an toàn phải được thử trên dữ liệu thật trước khi bật.
 :::
 
-## 10.8 Bài tập chương 10
+## 10.8 Thông báo, báo cáo tuần và danh mục bóng
+
+Ba bổ sung vận hành từ 11/2026, chi tiết kỹ thuật ở mục 15.7:
+
+- **Thông báo đa kênh.** Thay vì chỉ Telegram (cần tạo bot), hệ thống gửi qua mọi kênh được điền trong `.env`: email, ntfy, Teams, Slack, Discord, WhatsApp, Telegram. Kênh lỗi không làm hỏng pipeline hay kênh khác.
+- **Báo cáo tuần** khi một tuần khép lại: lợi nhuận từng danh mục, RankIC thực tế kèm t-stat, độ lệch dữ liệu đầu vào (PSI), các lần chạy trễ hoặc lỗi.
+- **Danh mục bóng thứ ba, `model_10_r5`** (R = 5), chạy song song từ 02/11 bằng đúng bảng xếp hạng đã lưu. Nó không vào tin nhắn hằng ngày; chỉ so sánh trong báo cáo tuần.
+
+:::du-an
+Ba danh mục hiện nay: `model_10` (chính), `etf` (mốc mua giữ), `model_10_r5` (bóng). Lớp rủi ro VN30 > MA200 đang đóng, nên cả `model_10` và `model_10_r5` giữ 100% tiền mặt từ đầu; chỉ `etf` biến động. Điều này nghĩa là sau 12 phiên, phép thử chưa kiểm được khả năng chọn mã qua lợi nhuận, và chỉ RankIC thực tế (được tính độc lập với lớp rủi ro) mới có số liệu. Số RankIC thực tế đầu tiên, +0,065 cho dự đoán ngày 02/11 trên 194 mã, chỉ là **một quan sát** nên chưa kết luận được gì.
+:::
+
+## 10.9 Bài tập chương 10
 
 :::bai-tap
 **Bài 10.1 [code].** Chạy `bt10_tien_ao.py` mỗi thứ Sáu và ghi lại kết quả. Sau 4 tuần, so lợi nhuận `etf` với lợi nhuận FUEKIV30 tính trực tiếp từ `data/raw/FUEKIV30.parquet`. Chênh lệch đến từ đâu?

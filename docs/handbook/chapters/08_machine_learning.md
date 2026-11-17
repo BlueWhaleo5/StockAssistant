@@ -127,7 +127,7 @@ Dấu hiệu cần xem lại mô hình: RankIC thực tế âm kéo dài nhiều
 Chưa cần, vì ba lý do:
 1. Gu, Kelly và Xiu (2020) cho thấy với dữ liệu dạng bảng, mạng nơ-ron chỉ hơn cây quyết định một chút, và các tín hiệu quan trọng nhất vẫn là quán tính, thanh khoản, biến động.
 2. Dữ liệu dự án có khoảng 430 nghìn dòng nhưng tỷ lệ tín hiệu trên nhiễu cực thấp. Mô hình càng linh hoạt càng dễ học nhiễu.
-3. Ngân sách phức tạp nên dành cho **dữ liệu mới** (khối ngoại, cơ bản) trước, vì đó là nơi có thông tin chưa được khai thác.
+3. Ngân sách phức tạp nên dành cho **dữ liệu mới** (khối ngoại, cơ bản) trước, vì đó là nơi có thông tin chưa được khai thác. Chương 14 cho thấy điều kiện đi kèm: thêm dữ liệu mới vào mô hình chưa chắc giúp ích, và cách đưa vào quan trọng ngang với bản thân dữ liệu.
 
 :::phong-van
 "Giải thích gradient boosting cho người không chuyên trong ba câu."

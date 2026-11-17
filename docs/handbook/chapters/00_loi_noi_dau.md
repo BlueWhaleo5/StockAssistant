@@ -6,7 +6,7 @@ Tài liệu này được viết cho một người vừa tự tay xây một h�
 2. **Gắn từng kiến thức với dự án StockAssistant**: khái niệm nằm ở file nào, được dùng ra sao, đã sai ở đâu và sửa thế nào.
 3. **Đủ hành trang cho dự án tiếp theo và cho phỏng vấn**: có bài tập chạy trên dữ liệu thật, danh sách dự án mở rộng và một chương riêng về phỏng vấn.
 
-Mọi con số về dự án trong tài liệu đều lấy từ kết quả thật: `docs/PLAN.md`, `docs/RESEARCH_PLAN.md`, `reports/research/*.json` và các script bài tập chạy ngày 06/11/2026. Không có con số minh hoạ nào được bịa ra. Khi dữ liệu được cập nhật, kết quả chạy lại có thể lệch nhẹ ở chữ số cuối.
+Mọi con số về dự án trong tài liệu đều lấy từ kết quả thật: `docs/PLAN.md`, `docs/RESEARCH_PLAN.md`, `reports/research/*.json` và các script bài tập chạy ngày 06/11/2026; riêng Chương 14, 15 và hai bài tập mới (`bt11`, `bt12`) dùng kết quả đến ngày 17/11/2026. Không có con số minh hoạ nào được bịa ra. Khi dữ liệu được cập nhật, kết quả chạy lại có thể lệch nhẹ ở chữ số cuối.
 
 ## Cách đọc tài liệu
 
@@ -14,6 +14,7 @@ Mọi con số về dự án trong tài liệu đều lấy từ kết quả th�
 - **Mở code song song.** Mỗi chương có hộp "Ứng dụng trong dự án" chỉ ra file và hàm cụ thể. Đọc code ngay lúc đó hiệu quả hơn đọc lý thuyết rồi quên.
 - **Làm bài tập trước khi xem lời giải.** Lời giải và kết quả tham khảo nằm ở Phụ lục A.
 - **Chương 11 (Nhật ký lỗi) và Chương 13 (Phỏng vấn)** có thể đọc riêng khi cần ôn nhanh.
+- **Nếu hướng tới vị trí kỹ sư dữ liệu hoặc ML:** đọc thêm Chương 4, 10 và đặc biệt Chương 15 (CI, SQL, Docker, Airflow, MLflow).
 
 Các hộp ghi chú dùng thống nhất trong tài liệu:
 
@@ -50,13 +51,13 @@ Các script chỉ đọc dữ liệu, không ghi gì vào `data/` hay cơ sở d
 
 ## Trạng thái dự án khi soạn tài liệu
 
-| Hạng mục | Trạng thái ngày 06/11/2026 |
+| Hạng mục | Trạng thái ngày 17/11/2026 |
 |---|---|
 | Dữ liệu | 411 mã (408 cổ phiếu HOSE, VN-Index, VN30, ETF FUEKIV30), từ 2018 |
-| Nghiên cứu | Xong R1–R4. Tín hiệu đứng vững duy nhất: mô hình xếp hạng `model_10`, RankIC ngoài mẫu khoảng 0,04 |
-| Tiền ảo | Bắt đầu 02/11/2026, hai danh mục 10 triệu: `model_10` (đang giữ tiền mặt vì VN30 dưới MA200) và `etf` (mua giữ FUEKIV30) |
-| Vận hành | Task Scheduler chạy 15:30 thứ Hai đến thứ Sáu; có sao lưu, khoá chạy trùng, cảnh báo sức khoẻ, kiểm tra an toàn dữ liệu |
-| Kiểm thử | 157 test tự động đạt |
+| Nghiên cứu | Xong R1–R4 và giai đoạn 2.0 (P1, P2, P3, P7). Tín hiệu đứng vững duy nhất vẫn là `model_10`, RankIC ngoài mẫu khoảng 0,04; cả bốn hướng mở rộng đều không đạt tiêu chí viết trước (Chương 14) |
+| Tiền ảo | Bắt đầu 02/11/2026, vốn 10 triệu mỗi danh mục: `model_10` (đang giữ tiền mặt vì VN30 dưới MA200), `etf` (mua giữ FUEKIV30) và `model_10_r5` (danh mục bóng, chỉ để so sánh). 12 phiên đã xử lý, cấu hình đứng yên |
+| Vận hành | Task Scheduler chạy 15:30 thứ Hai đến thứ Sáu (đường chạy thật); thông báo đa kênh, báo cáo tuần, sao lưu, khoá chạy trùng, cảnh báo sức khoẻ. Đã xây và thử trên bản sao: Docker, Airflow, MLflow (đang tắt, Chương 15) |
+| Kiểm thử | 222 test tự động đạt (2 test cần MLflow chỉ chạy trong môi trường riêng); `ruff` và `mypy` sạch; CI cấu hình sẵn |
 
 ## Lộ trình học gợi ý (12 tuần, song song với 3 tháng chạy tiền ảo)
 
@@ -70,5 +71,5 @@ Các script chỉ đọc dữ liệu, không ghi gì vào `data/` hay cơ sở d
 | 7–8 | Chương 8: machine learning | Bài 8.x, tự train một fold |
 | 9 | Chương 9: danh mục và rủi ro | Bài 9.x, chạy lại lưới tham số |
 | 10 | Chương 10: tiền ảo, vận hành, bảo mật | So kết quả tiền ảo với mô phỏng cùng kỳ |
-| 11 | Chương 11–12: lỗi, bài học, dự án mở rộng | Chọn một dự án mở rộng và viết kế hoạch |
-| 12 | Chương 13: phỏng vấn | Tập kể dự án trong 2 phút và 10 phút |
+| 11 | Chương 11–12 và 14: lỗi, bài học, dự án mở rộng, giai đoạn 2.0 | Chọn một hướng chưa làm (P4, P5, P6, P8, P9) và viết kế hoạch với tiêu chí đặt trước; làm bài 14.x |
+| 12 | Chương 13 và 15: phỏng vấn, kỹ thuật hệ thống | Tập kể dự án trong 2 phút và 10 phút; đọc `src/pipeline/steps.py` cạnh `daily_run.py`; chạy `bt12` |

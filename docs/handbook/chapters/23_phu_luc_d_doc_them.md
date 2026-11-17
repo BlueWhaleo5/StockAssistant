@@ -40,6 +40,15 @@ Danh sách dưới đây được chọn để học theo thứ tự ưu tiên. 
 | Tài liệu của Numerai | Chấm điểm theo tương quan thứ hạng, trung hoà yếu tố, chống overfitting | Chương 5, 8 |
 | QuantConnect LEAN, zipline-reloaded, vectorbt | Các bộ backtest khác để đối chiếu cách mô phỏng | Chương 7 |
 | Tài liệu LightGBM | Ý nghĩa từng tham số, dừng sớm, xử lý giá trị thiếu | Chương 8 |
+| Tài liệu Apache Airflow | DAG, `trigger_rule`, `skip_on_exit_code`, LocalExecutor | Chương 15 |
+| Tài liệu MLflow | Tracking, experiment, run, artifact | Chương 15 |
+| Tài liệu Docker và Compose | Dockerfile nhiều giai đoạn, bảo mật container, `cap_drop` | Chương 15 |
+
+## Kỹ thuật dữ liệu và hệ thống
+
+- Martin Kleppmann, *Designing Data-Intensive Applications*: độ tin cậy, lưu trữ, xử lý dữ liệu; nền tảng để hiểu vì sao tính idempotent và chạy lại an toàn quan trọng.
+- Joe Reis và Matt Housley, *Fundamentals of Data Engineering*: vòng đời kỹ thuật dữ liệu và các lựa chọn công cụ.
+- Tài liệu về hàm cửa sổ (window function) của SQLite và PostgreSQL: nền của các truy vấn trong `src/storage/sql/`.
 
 ## Nguồn về thị trường Việt Nam
 

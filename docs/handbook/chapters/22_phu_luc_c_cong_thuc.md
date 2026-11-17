@@ -30,3 +30,8 @@
 | Khoảng đệm walk-forward | h + 1 phiên | Nhãn h phiên trải dài h + 1 phiên sau ngày t |
 | Kelly (cược 1:1) | f* = 2p − 1 | Thường dùng một phần nhỏ của Kelly |
 | Kỳ vọng max của N biến chuẩn | ≈ √(2 ln N) khi N lớn | Nền tảng của SR<sub>0</sub> |
+| PSI | Σ (a<sub>i</sub> − e<sub>i</sub>) · ln(a<sub>i</sub> / e<sub>i</sub>) | a: tỉ lệ hiện tại, e: tỉ lệ lúc train trong 10 nhóm phân vị; < 0,1 ổn, > 0,25 lệch lớn |
+| Kiểm định dấu hai phía | p = 2 · Σ<sub>i ≤ k</sub> C(n, i) / 2<sup>n</sup>, k = min(thắng, n − thắng) | n mô hình, so theo cặp; bài 14.1 |
+| Hạng trung bình khi trùng | RANK + (số giá trị trùng − 1) / 2 | Giống `pandas.rank()` mặc định |
+| Pearson trên hạng | r = (nΣxy − ΣxΣy) / √((nΣx² − (Σx)²)(nΣy² − (Σy)²)) | Cách `live_ic.sql` tính Spearman |
+| Vượt trội của top q | trung bình theo ngày của (lợi nhuận mã − trung bình mọi mã cùng ngày) trên q% điểm cao nhất | q = 20% trong Chương 14 |
