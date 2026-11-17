@@ -237,7 +237,7 @@ def run_combos(data: pd.DataFrame, inp: dict, s: dict, factor_report: dict) -> d
         return eq, {**_metrics(eq, capital, trades), **stats}
 
     random_totals: dict[tuple, list[float]] = {}
-    for (name, score), cfg, o in itertools.product(randoms.items(), configs, ovl):
+    for (_, score), cfg, o in itertools.product(randoms.items(), configs, ovl):
         _, r = run_one(score, cfg, o, SLIPPAGES["base"])
         random_totals.setdefault((cfg["k"], cfg["rebalance"], cfg["buffer"], o), []).append(r["total_return"])
     log.info("Đã chạy %d danh mục ngẫu nhiên", sum(len(v) for v in random_totals.values()))

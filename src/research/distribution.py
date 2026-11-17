@@ -25,6 +25,7 @@ import pandas as pd
 from src.backtest.screener import load_panel
 from src.config import get_path, get_settings
 from src.features.build import FEATURES
+from src.research import tracking
 from src.research.analysis import daily_rank_ic, ic_summary
 from src.research.factors import FACTOR_NAMES
 from src.research.model import rank_label, walk_forward_rank
@@ -175,6 +176,8 @@ def main() -> None:
               "paired_vs_reference": {c: paired(res, c, REFERENCE) for c in CONFIGS if c != REFERENCE},
               "rows": res.to_dict("records")}
     _write(f"distribution_{args.variant}.json", report)
+    tracking.log_report("seed_distribution", {k: v for k, v in report.items() if k != "rows"}, name=f"{args.variant}-{args.groups}-nhom",
+                        params={"variant": args.variant, "groups": args.groups, "seeds_per_group": SEEDS_PER_GROUP, "capital": CAPITAL})
     _print(report)
 
 

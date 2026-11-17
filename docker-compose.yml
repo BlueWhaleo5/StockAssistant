@@ -1,0 +1,76 @@
+# Chạy StockAssistant bằng Docker.
+#
+#   docker compose build
+#   docker compose run --rm pipeline              chạy pipeline hằng ngày một lần (thay cho scripts/run_daily.ps1)
+#   docker compose run --rm status                xem tình hình tiền ảo
+#   docker compose up -d dashboard                dashboard tại http://127.0.0.1:8501 (chỉ máy này truy cập được)
+#   docker compose run --rm check                 ruff + mypy + pytest trong container
+#
+# Trạng thái (database, dữ liệu, mô hình, báo cáo) nằm trên máy, gắn vào container; xoá container không mất gì.
+# Bí mật lấy từ .env lúc chạy, không nằm trong ảnh.
+#
+# LƯU Ý: chỉ để MỘT nơi chạy pipeline (Task Scheduler gọi bản Python trên máy, HOẶC bản Docker). Nếu lỡ chạy
+# cả hai, khoá "running" trong bảng runs của database chặn chạy song song, nhưng không nên dựa vào đó.
+
+x-app: &app
+  image: stockassistant
+  build:
+    context: .
+    target: runtime
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  restart: "no"
+
+x-state: &state
+  - ./data:/app/data
+  - ./models:/app/models
+  - ./logs:/app/logs
+  - ./reports:/app/reports
+
+services:
+  pipeline:
+    <<: *app
+    command: ["python", "daily_run.py"]
+    volumes: *state
+
+  status:
+    <<: *app
+    command: ["python", "-m", "src.paper.live", "status"]
+    volumes: *state
+
+  dashboard:
+    <<: *app
+    # Trong container phải nghe 0.0.0.0 thì cổng mới được chuyển ra ngoài; việc giới hạn nằm ở ports bên dưới.
+    command: ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    ports:
+      - "127.0.0.1:8501:8501"          # chỉ loopback của máy này, không mở ra mạng
+    volumes:
+      - ./data:/app/data:ro            # dashboard chỉ đọc
+      - ./models:/app/models:ro
+      - ./logs:/app/logs
+      - ./reports:/app/reports:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/app/.streamlit
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  check:
+    <<: *app
+    image: stockassistant:dev
+    build:
+      context: .
+      target: dev
+    command: ["sh", "-c", "ruff check && mypy && pytest"]

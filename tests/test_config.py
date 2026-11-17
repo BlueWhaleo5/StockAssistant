@@ -1,4 +1,4 @@
-from src.config import get_settings, get_path
+from src.config import get_path, get_settings
 
 
 def test_settings_load():

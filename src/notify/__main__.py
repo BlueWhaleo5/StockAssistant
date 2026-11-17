@@ -2,8 +2,9 @@
 import sys
 
 from src.notify.channels import CHANNELS, configured, send_each
+from src.utils.console import utf8_stdout
 
-sys.stdout.reconfigure(encoding="utf-8")
+utf8_stdout()
 names = configured()
 if not names:
     sys.exit("Chưa điền kênh nào trong .env. Các kênh hỗ trợ: " + ", ".join(CHANNELS)

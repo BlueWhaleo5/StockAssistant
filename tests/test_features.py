@@ -3,9 +3,19 @@ import pandas as pd
 import pytest
 
 from src.features import build
-from src.features.build import (FEATURES, INFO, LISTED_CAP, add_breadth, add_indicators, add_label,
-                                add_listed_sessions, add_relative_to_index, build_features, clean_ohlc,
-                                fill_sessions)
+from src.features.build import (
+    FEATURES,
+    INFO,
+    LISTED_CAP,
+    add_breadth,
+    add_indicators,
+    add_label,
+    add_listed_sessions,
+    add_relative_to_index,
+    build_features,
+    clean_ohlc,
+    fill_sessions,
+)
 
 COLUMNS = ["date", "symbol", *INFO, *FEATURES, "label"]
 

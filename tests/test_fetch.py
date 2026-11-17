@@ -26,7 +26,7 @@ def test_year_chunks_cover_range():
     chunks = list(fetch._year_chunks(pd.Timestamp("2018-01-01"), pd.Timestamp("2020-03-01")))
     assert chunks[0][0] == pd.Timestamp("2018-01-01")
     assert chunks[-1][1] == pd.Timestamp("2020-03-01")
-    for (a1, b1), (a2, _) in zip(chunks, chunks[1:]):
+    for (_, b1), (a2, _) in zip(chunks, chunks[1:]):
         assert a2 == b1 + pd.Timedelta(days=1)
 
 

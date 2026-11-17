@@ -26,3 +26,7 @@ data/hose_membership.parquet
 data/flows/
 data/sectors.parquet
 data/fundamentals/
+airflow/.env
+airflow/logs/
+.venv-mlflow/
+mlflow-data/

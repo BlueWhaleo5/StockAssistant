@@ -40,6 +40,12 @@ code .
 | Thử gửi thông báo qua mọi kênh đã điền | `python -m src.notify` |
 | Sao lưu cơ sở dữ liệu (pipeline tự làm sau mỗi lần chạy thành công, giữ 30 bản trong `data/backups/`) | `python -m src.storage.backup` |
 | Cài đúng phiên bản thư viện đã kiểm chứng | `pip install -r requirements.lock` |
+| Truy vấn SQL có tên (RankIC thực tế, kết quả theo tuần, chuỗi lần chạy lỗi) | `python -m src.storage.queries live_ic` (xem `src/storage/sql/*.sql`) |
+| Kiểm tra như CI: lint, kiểu, test | `ruff check`, `mypy`, `pytest` (cài: `pip install -e ".[dev]"`) |
 | Chạy test | `pytest -q` |
+| MLflow: xem lịch sử thí nghiệm nghiên cứu (chạy trong môi trường riêng `.venv-mlflow`, tách khỏi `.venv` chạy thật) | `scripts\mlflow_ui.ps1` rồi mở http://127.0.0.1:5000; nạp lại báo cáo cũ: `.venv-mlflow\Scripts\python.exe scripts\mlflow_backfill.py`. Chi tiết: `docs/MLFLOW.md` |
+| Airflow (điều phối pipeline thành từng bước, có thử lại và giao diện web) | `python scripts/airflow_env.py` (tạo bí mật, lần đầu) rồi `docker compose -f airflow/docker-compose.yml up -d --build`; giao diện tại http://127.0.0.1:8080, tài khoản trong `airflow/.env`. DAG `stock_daily` tạo ra ở trạng thái tạm dừng; chỉ bật khi đã tắt lịch cũ (Task Scheduler). Chi tiết: `airflow/README.md` |
+| Chạy riêng một bước pipeline (cho debug) | `python -m src.pipeline.steps <bước> --run-key <khoá>` |
+| Chạy bằng Docker: pipeline / tình hình / dashboard / kiểm tra | `docker compose run --rm pipeline`, `docker compose run --rm status`, `docker compose up -d dashboard` (127.0.0.1:8501), `docker compose run --rm check`. Nếu dùng bản Docker thì lịch chạy gọi `scripts/run_daily_docker.ps1` thay cho `run_daily.ps1`, không bật cả hai |
 
 Kế hoạch chi tiết: [docs/PLAN.md](docs/PLAN.md). Cấu hình: `config/settings.yaml`.

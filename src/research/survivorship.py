@@ -26,6 +26,7 @@ from src.backtest.screener import forward_returns, load_panel
 from src.config import get_path, get_settings
 from src.data.former import former_dir, hose_periods, membership_file
 from src.features.build import FEATURES, build_features
+from src.research import tracking
 from src.research.analysis import daily_rank_ic, ic_summary, quantile_excess
 from src.research.factors import FACTOR_NAMES, compute_factors
 from src.research.model import rank_label, walk_forward_rank
@@ -190,6 +191,7 @@ def main() -> None:
         report["variants"][name] = res
         log.info("P3 %s xong (%.0f giây): IC %.3f", name, time.monotonic() - t0, res["ic"]["ic_mean"])
     _write("survivorship.json", report)
+    tracking.log_report("p3_survivorship", report, params={"cutoff": f"{CUTOFF:%Y-%m-%d}", "seeds": SEEDS})
     _print(report)
 
 

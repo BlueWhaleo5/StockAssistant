@@ -18,16 +18,16 @@ import json
 
 import pandas as pd
 
-from src.utils.safety import UnsafeError, load_pickle, save_pickle
+from src import notify
 from src.config import get_path, get_settings
 from src.data.universe import load as load_universe
 from src.features.build import FEATURES
-from src import notify
 from src.paper.engine import Book, Quote
 from src.research.factors import FACTOR_NAMES
 from src.research.model import predict, rank_label, train_latest
 from src.storage.db import connect, init_db
 from src.utils.logging import get_logger
+from src.utils.safety import UnsafeError, load_pickle, save_pickle
 
 log = get_logger(__name__)
 MODEL_COLS = FEATURES + FACTOR_NAMES

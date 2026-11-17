@@ -24,8 +24,8 @@ import pandas as pd
 from src.config import get_path, get_settings
 from src.data.sources import COLUMNS, NoDataError, SourceError, get_daily
 from src.data.universe import tracked_symbols
-from src.utils.safety import check_symbol
 from src.utils.logging import get_logger
+from src.utils.safety import check_symbol
 
 log = get_logger(__name__)
 OVERLAP_DAYS = 10          # tải lại 10 ngày gần nhất để ghi đè bản chưa chốt

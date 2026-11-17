@@ -25,6 +25,7 @@ from src import notify
 from src.config import get_path, get_settings
 from src.paper.live import MODEL_COLS, _load_model, _model_file, _vnd, is_shadow, live_ic
 from src.storage.db import connect, init_db
+from src.utils.console import utf8_stdout
 from src.utils.logging import get_logger
 
 log = get_logger(__name__)
@@ -214,7 +215,7 @@ def drift_section(week_dates, s: dict) -> list[str]:
         lines.append("- Không đầu vào nào lệch quá mức thường gặp trong lịch sử")
     big = p[(p > PSI_ALERT) & ~p.index.isin(odd.index)]
     if len(big):
-        lines.append(f"- PSI > 0,25 nhưng vẫn trong mức thường gặp (đặc trưng chậm, trôi theo thị trường): "
+        lines.append("- PSI > 0,25 nhưng vẫn trong mức thường gặp (đặc trưng chậm, trôi theo thị trường): "
                      + ", ".join(big.index[:8]) + (" …" if len(big) > 8 else ""))
     for c, q in d["market"].items():
         flag = " ← hiếm gặp khi train" if q < 0.02 or q > 0.98 else ""
@@ -301,13 +302,16 @@ def maybe_report() -> str | None:
     done = complete_weeks(dates) if dates else []
     if not done or (_report_dir() / f"{done[-1]}.txt").exists():
         return None
-    week, text = build(done[-1])
+    built = build(done[-1])
+    if built is None:
+        return None
+    week, text = built
     log.info("Báo cáo tuần %s: %s", week, save(week, text))
     return text
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    utf8_stdout()
     parser = argparse.ArgumentParser(description="Báo cáo tuần của tiền ảo")
     parser.add_argument("--week", help="tuần ISO, ví dụ 2026-W45 (mặc định: tuần gần nhất đã khép lại)")
     parser.add_argument("--notify", action="store_true", help="gửi qua các kênh thông báo trong .env")

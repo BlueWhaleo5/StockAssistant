@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-import pytest
 
 from src.features.build import build_features
 from src.models.timing import MARKET_FEATURES, add_label, market_features, rule_signals, walk_forward_probs

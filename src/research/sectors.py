@@ -14,6 +14,7 @@ import pandas as pd
 
 from src.config import ROOT, get_path, get_settings
 from src.data.sources import vci
+from src.research import tracking
 from src.research.distribution import CONFIGS, REFERENCE, paired, simulate_all
 from src.research.run import IS_END, _write
 from src.research.survivorship import load_variant
@@ -80,8 +81,8 @@ def main() -> None:
         ret = paired(res, name, REFERENCE)
         dd = paired(res, name, REFERENCE, value="max_drawdown")
         sh = paired(res, name, REFERENCE, value="sharpe")
-        dd_lower = int(dd["groups"] - dd["a_wins"] - (res.pivot_table(index="group", columns="config", values="max_drawdown")
-                                                      .pipe(lambda w: (w[name] == w[REFERENCE]).sum())))
+        dd_wide = res.pivot_table(index="group", columns="config", values="max_drawdown")
+        dd_lower = int(dd["groups"] - dd["a_wins"] - (dd_wide[name] == dd_wide[REFERENCE]).sum())
         criteria = {"maxdd_lower_7_of_10": dd_lower >= 7, "sharpe_higher_7_of_10": sh["a_wins"] >= 7,
                     "return_not_below_minus_10pp": ret["median_diff"] >= -0.10}
         report["variants"][name] = {"return": ret, "max_drawdown": dd, "maxdd_lower_groups": dd_lower, "sharpe": sh,
@@ -90,6 +91,7 @@ def main() -> None:
     med = res.groupby("config")[["total_return", "max_drawdown", "sharpe", "trade_mean", "trade_win", "turnover"]].median()
     report["medians"] = med.to_dict("index")
     _write("p7_sectors.json", report)
+    tracking.log_report("p7_sectors", report, params={"variant": "full", "caps": CAPS})
     _print(report)
 
 

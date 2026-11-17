@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 from pathlib import Path
+from typing import overload
 
 import yaml
 from dotenv import load_dotenv
@@ -27,5 +28,9 @@ def get_path(key: str) -> Path:
     return p
 
 
+@overload
+def get_env(name: str) -> str | None: ...
+@overload
+def get_env(name: str, default: str) -> str: ...
 def get_env(name: str, default: str | None = None) -> str | None:
     return os.getenv(name, default)

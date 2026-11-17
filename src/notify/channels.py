@@ -18,8 +18,8 @@ from __future__ import annotations
 
 import smtplib
 import ssl
+from collections.abc import Callable
 from email.message import EmailMessage
-from typing import Callable
 from urllib.parse import urlsplit
 
 import requests
@@ -69,6 +69,14 @@ def chunks(text: str, limit: int) -> list[str]:
     return out or [""]
 
 
+def _need(name: str) -> str:
+    """Giá trị biến môi trường bắt buộc của một kênh (configured() đã bảo đảm có, đây là lớp phòng thủ)."""
+    value = get_env(name)
+    if not value:
+        raise UnsafeError(f"Thiếu biến môi trường {name}")
+    return value
+
+
 def _post(url: str, secrets: tuple, **kwargs) -> None:
     r = requests.post(url, timeout=TIMEOUT, allow_redirects=False, **kwargs)
     if not r.ok:
@@ -78,7 +86,7 @@ def _post(url: str, secrets: tuple, **kwargs) -> None:
 # ------------------------------------------------------------------ từng kênh
 
 def _email(text: str, title: str) -> None:
-    user, password = get_env("EMAIL_USER"), get_env("EMAIL_PASSWORD")
+    user, password = _need("EMAIL_USER"), _need("EMAIL_PASSWORD")
     host = get_env("EMAIL_SMTP_HOST") or "smtp.gmail.com"
     port = int(get_env("EMAIL_SMTP_PORT") or 465)
     msg = EmailMessage()
@@ -109,13 +117,13 @@ def _ntfy(text: str, title: str) -> None:
 
 
 def _discord(text: str, title: str) -> None:
-    url = check_webhook(get_env("DISCORD_WEBHOOK_URL"), "discord")
+    url = check_webhook(_need("DISCORD_WEBHOOK_URL"), "discord")
     for part in chunks(text, 1900):                # Discord giới hạn 2000 ký tự
         _post(url, (url,), json={"content": part})
 
 
 def _slack(text: str, title: str) -> None:
-    url = check_webhook(get_env("SLACK_WEBHOOK_URL"), "slack")
+    url = check_webhook(_need("SLACK_WEBHOOK_URL"), "slack")
     for part in chunks(text, 3500):
         _post(url, (url,), json={"text": part})
 
@@ -137,7 +145,7 @@ def teams_card(text: str) -> dict:
 
 
 def _teams(text: str, title: str) -> None:
-    url = check_webhook(get_env("TEAMS_WEBHOOK_URL"), "teams")
+    url = check_webhook(_need("TEAMS_WEBHOOK_URL"), "teams")
     for part in chunks(text, 8000):
         _post(url, (url,), json=teams_card(part))
 

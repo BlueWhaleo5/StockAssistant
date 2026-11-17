@@ -16,6 +16,7 @@ import pandas as pd
 
 from src.config import get_path, get_settings
 from src.features.build import FEATURES
+from src.research import tracking
 from src.research.distribution import REFERENCE, paired, score_groups, simulate_all, top_tail
 from src.research.factors import FACTOR_NAMES
 from src.research.fundamental_factors import FUND_NAMES, compute_fund_factors
@@ -82,6 +83,7 @@ def main() -> None:
     ranked = score_groups(data, FEATURES + FACTOR_NAMES + RANKED, args.groups, s, proc / "dist_scores_full_p2b.parquet")
     report["variants"]["xếp hạng"] = compare(data, base, ranked, "xếp hạng", prices, calendar, overlay, s)
     _write("p2b.json", report)
+    tracking.log_report("p2b_fundamentals_ranked", report, params={"groups": args.groups, "blend_weight": BLEND_W})
     _print(report)
 
 

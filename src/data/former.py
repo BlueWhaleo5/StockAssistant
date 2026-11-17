@@ -146,7 +146,7 @@ def hose_periods(df: pd.DataFrame) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
         return []
     dates = traded_only(df)["date"]
     is_hose = dates.dt.to_period("Q").map(lab).eq("HOSE").to_numpy()
-    out, start = [], None
+    out, start, prev = [], None, None
     for d, h in zip(dates, is_hose):
         if h and start is None:
             start = d

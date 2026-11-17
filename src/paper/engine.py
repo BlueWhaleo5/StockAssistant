@@ -54,7 +54,7 @@ class Book:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, d: dict) -> "Book":
+    def from_dict(cls, d: dict) -> Book:
         return cls(**d)
 
     # ------------------------------------------------------------------ một phiên
@@ -73,8 +73,10 @@ class Book:
                 continue
             q = quotes.get(sym)
             tradable = q is not None and q.open is not None and q.volume > 0
-            floor_locked = tradable and q.prev_close is not None and q.high <= q.prev_close * (1 - LIMIT_HIT)
+            floor_locked = (tradable and q is not None and q.prev_close is not None and q.high is not None
+                            and q.high <= q.prev_close * (1 - LIMIT_HIT))
             if tradable and not floor_locked and self.session - pos["entry_session"] >= costs["min_hold_days"]:
+                assert q is not None and q.open is not None      # bảo đảm bởi tradable
                 gross = pos["shares"] * q.open * PRICE_UNIT
                 rate = sell_cost + self._odd_rate(pos["shares"])
                 self.cash += gross * (1 - rate)
@@ -94,7 +96,7 @@ class Book:
                 q = quotes.get(sym)
                 if sym in self.positions or q is None or q.open is None or q.volume <= 0:
                     continue
-                if q.prev_close is not None and q.low >= q.prev_close * (1 + LIMIT_HIT):
+                if q.prev_close is not None and q.low is not None and q.low >= q.prev_close * (1 + LIMIT_HIT):
                     continue
                 px = q.open * PRICE_UNIT
                 shares = int(min(target, self.cash) // (px * (1 + buy_cost + self.odd_slippage)))

@@ -13,11 +13,11 @@ import traceback
 
 import pandas as pd
 
+from src import notify
 from src.config import get_path, get_settings
 from src.data import universe
 from src.data.fetch import update_many
 from src.features import build
-from src import notify
 from src.paper import live, weekly
 from src.research.run import build_dataset, load_inputs
 from src.storage import backup

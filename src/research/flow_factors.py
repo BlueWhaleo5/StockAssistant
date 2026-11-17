@@ -21,6 +21,7 @@ import pandas as pd
 from src.config import get_path, get_settings
 from src.data.flows import flows_dir
 from src.features.build import FEATURES
+from src.research import tracking
 from src.research.analysis import analyze_factor, daily_rank_ic
 from src.research.distribution import REFERENCE, paired, score_groups, simulate_all
 from src.research.factors import FACTOR_NAMES, Factor
@@ -139,6 +140,7 @@ def main() -> None:
         "criteria": criteria, "passed": all(criteria.values()),
     }
     _write("p1_flows.json", report)
+    tracking.log_report("p1_flows", report, params={"groups": args.groups, "variant": "full"})
     _print(report)
 
 

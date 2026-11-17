@@ -21,11 +21,11 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.utils.safety import is_valid_symbol
 from src.config import get_path, get_settings
 from src.data.sources import vci
 from src.data.sources._http import SourceError
 from src.utils.logging import get_logger
+from src.utils.safety import is_valid_symbol
 
 log = get_logger(__name__)
 

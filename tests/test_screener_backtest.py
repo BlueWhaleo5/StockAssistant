@@ -3,8 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.backtest.screener import (drop_top_return, forward_returns, load_panel, simulate_portfolio,
-                                   yearly_returns)
+from src.backtest.screener import drop_top_return, forward_returns, load_panel, simulate_portfolio, yearly_returns
 
 DATES = pd.bdate_range("2025-01-06", periods=12)
 COSTS = {"fee_per_side": 0.001, "sell_tax": 0.001, "min_hold_days": 2}

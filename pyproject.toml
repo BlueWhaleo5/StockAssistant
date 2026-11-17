@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stockassistant"
+version = "0.2.0"
+description = "Hệ thống nghiên cứu và chạy thử (tiền ảo) cổ phiếu HOSE bằng mô hình xếp hạng"
+readme = "README.md"
+requires-python = ">=3.11"
+# Phiên bản đã kiểm chứng nằm trong requirements.lock; requirements.txt là danh sách tối thiểu.
+dynamic = ["dependencies"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.5", "mypy>=1.10", "pandas-stubs", "types-requests", "types-PyYAML"]
+# Theo dõi thí nghiệm nghiên cứu. KHÔNG cài vào môi trường chạy pipeline thật; dùng .venv-mlflow (xem README).
+mlflow = ["mlflow>=3"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.setuptools.package-data]
+"src.storage" = ["sql/*.sql"]
+
+# ------------------------------------------------------------------ pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+# ------------------------------------------------------------------ ruff
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["docs", "notebooks", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "I"]
+ignore = [
+    "E501",   # nhiều dòng dài có chú thích căn thẳng hàng; không ép xuống dòng
+    "B905",   # zip(strict=...) quá ồn với mã pandas
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]
+
+# ------------------------------------------------------------------ mypy
+# Cách áp dụng dần: module hạ tầng phải sạch hoàn toàn; module nghiên cứu/mô hình còn nợ kiểu
+# được liệt kê dưới đây. Sửa xong module nào thì xoá nó khỏi danh sách (mypy sẽ tự báo nếu lỡ để sót).
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+files = ["src", "daily_run.py"]
+
+[[tool.mypy.overrides]]
+module = [
+    "src.backtest.run",
+    "src.backtest.screener",
+    "src.data.flows",
+    "src.data.former",
+    "src.data.fundamentals",
+    "src.data.quality",
+    "src.features.build",
+    "src.models.experiment",
+    "src.models.timing",
+    "src.models.train",
+    "src.paper.live",
+    "src.research.analysis",
+    "src.research.distribution",
+    "src.research.flow_factors",
+    "src.research.fundamental_factors",
+    "src.research.model",
+    "src.research.p2b",
+    "src.research.portfolio",
+    "src.research.run",
+    "src.research.sectors",
+    "src.research.survivorship",
+    "src.screener.scan",
+]
+ignore_errors = true

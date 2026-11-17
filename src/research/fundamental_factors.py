@@ -21,6 +21,7 @@ from src.config import get_path, get_settings
 from src.data.flows import flows_dir
 from src.data.fundamentals import fund_dir
 from src.features.build import FEATURES
+from src.research import tracking
 from src.research.analysis import analyze_factor
 from src.research.distribution import REFERENCE, paired, score_groups, simulate_all, top_tail
 from src.research.factors import FACTOR_NAMES, Factor
@@ -148,6 +149,7 @@ def main() -> None:
                          .median().reset_index().to_dict("records")},
               "criteria": criteria, "passed": all(criteria.values())}
     _write("p2_fundamentals.json", report)
+    tracking.log_report("p2_fundamentals", report, params={"groups": args.groups, "variant": "full"})
     _print(report)
 
 
