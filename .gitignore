@@ -30,3 +30,6 @@ airflow/.env
 airflow/logs/
 .venv-mlflow/
 mlflow-data/
+
+data/universe_history/
+data/execution/

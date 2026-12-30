@@ -1,6 +1,18 @@
 # StockAssistant
 
-Hệ thống AI cá nhân dự đoán xác suất tăng giá cổ phiếu trên HOSE, chạy tự động sau mỗi phiên và gửi báo cáo qua email, ntfy, Slack, Teams, Discord, WhatsApp hoặc Telegram (kênh nào điền trong `.env` thì gửi kênh đó).
+Nền tảng nghiên cứu định lượng cổ phiếu Việt Nam (HOSE). Mô hình chính xếp hạng lợi nhuận tương đối 10 phiên. Điểm xếp hạng không phải xác suất tăng giá. Pipeline cuối ngày chạy sổ giả lập, có thể gửi báo cáo qua các kênh đã cấu hình.
+
+## Phòng nghiên cứu
+
+[Hướng dẫn, dữ liệu đầu vào và giới hạn](docs/QUANT_LAB.md). Các lệnh sau chạy riêng với sổ tiền ảo.
+
+```powershell
+python -m pip install -e ".[dev]"
+python -m src.research.lab --demo
+python -m streamlit run dashboard/app.py
+```
+
+Mở tab **Nghiên cứu**. Dùng `--cached` với dữ liệu đã tải (mô phỏng gần đúng) hoặc `--input data/execution/hose.parquet` với giá chưa điều chỉnh, quyền và thanh khoản mở cửa. Mỗi lần chạy tạo thư mục riêng trong `reports/lab`. Tham số mặc định khớp lệnh đã thay đổi. Không so trực tiếp báo cáo cũ với kết quả mới.
 
 Đây là công cụ nghiên cứu cá nhân, không phải khuyến nghị đầu tư.
 
@@ -21,7 +33,7 @@ code .
 | Kiểm tra dữ liệu | `python -m src.data.quality` (`--verbose` để in mọi mã) |
 | Lọc mã đột biến | `python -m src.screener.scan` (`--date YYYY-MM-DD` cho ngày trong quá khứ) |
 | Tạo đặc trưng | `python -m src.features.build` |
-| Train mô hình | `python -m src.models.train` |
+| Train và đánh giá mô hình xếp hạng | `python -m src.research.run data` rồi `python -m src.research.run model` |
 | Backtest baseline | `python -m src.backtest.run` (ghi `reports/baseline.json`) |
 | Backtest bộ lọc đột biến | `python -m src.backtest.screener` (ghi `reports/screener_backtest.json`) |
 | Thí nghiệm mô hình | `python -m src.models.experiment` (ghi `reports/phase3_experiments.json`) |

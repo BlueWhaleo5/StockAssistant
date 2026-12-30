@@ -74,11 +74,13 @@ def start(key: str, state: dict) -> None:
 
     init_db()
     with connect() as conn:
-        if another_running(conn):
+        conn.execute("BEGIN IMMEDIATE")
+        started_at = _now()
+        if another_running(conn, started_at):
             raise Skip("Đang có một lần chạy khác")
         state["warnings"] = health_warnings(conn)
         state["run_id"] = conn.execute("INSERT INTO runs (started_at, status) VALUES (?, 'running')",
-                                       (_now(),)).lastrowid
+                                       (started_at,)).lastrowid
     state["started_epoch"] = time.time()
 
 

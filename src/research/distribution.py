@@ -16,6 +16,7 @@ python -m src.research.distribution [--variant full] [--groups 10]
 from __future__ import annotations
 
 import argparse
+import hashlib
 import sys
 import time
 
@@ -61,9 +62,11 @@ def score_groups(data: pd.DataFrame, cols: list[str], groups: int, s: dict, cach
     if label not in data:
         data[label] = rank_label(data, f"fwd_ret_{H}")
     out = pd.DataFrame(index=data.index)
+    fingerprint = hashlib.sha256(pd.util.hash_pandas_object(data[["date", "symbol", label, *cols]]).values.tobytes())
+    fingerprint.update(str((cols, s["validation"], H, SEED_BASE, SEEDS_PER_GROUP)).encode())
     if cache is not None and cache.exists():
         old = pd.read_parquet(cache)
-        if len(old) == len(data):
+        if len(old) == len(data) and old.attrs.get("fingerprint") == fingerprint.hexdigest():
             out = old.set_index(data.index)
     for g in range(groups):
         if f"g{g}" in out:
@@ -73,6 +76,7 @@ def score_groups(data: pd.DataFrame, cols: list[str], groups: int, s: dict, cach
         out[f"g{g}"] = score
         log.info("Nhóm seed %d/%d xong (%.0f giây)", g + 1, groups, time.monotonic() - t0)
         if cache is not None:
+            out.attrs["fingerprint"] = fingerprint.hexdigest()
             out.reset_index(drop=True).to_parquet(cache, index=False)
     return out[[f"g{g}" for g in range(groups)]]
 

@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS runs (
 CREATE TABLE IF NOT EXISTS predictions (
     trade_date   TEXT NOT NULL,          -- ngày dữ liệu dùng để dự đoán
     symbol       TEXT NOT NULL,
-    probability  REAL NOT NULL,          -- xác suất tăng > ngưỡng
+    probability  REAL NOT NULL,          -- tên cũ, rank_* lưu điểm xếp hạng, không phải xác suất
     signal       INTEGER NOT NULL,       -- 1 = mua, 0 = đứng ngoài
     model_version TEXT NOT NULL,
     actual_return REAL,                  -- điền sau horizon_days phiên

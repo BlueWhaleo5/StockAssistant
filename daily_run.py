@@ -33,9 +33,9 @@ def _now() -> str:
     return pd.Timestamp.now(tz="Asia/Ho_Chi_Minh").isoformat(timespec="seconds")
 
 
-def another_running(conn) -> bool:
+def another_running(conn, now: str | None = None) -> bool:
     """Có lần chạy khác đang chạy (Task Scheduler và chạy tay trùng nhau) thì không chạy song song."""
-    since = (pd.Timestamp.now(tz="Asia/Ho_Chi_Minh") - pd.Timedelta(hours=STALE_HOURS)).isoformat(timespec="seconds")
+    since = (pd.Timestamp(now or _now()) - pd.Timedelta(hours=STALE_HOURS)).isoformat(timespec="seconds")
     return conn.execute("SELECT COUNT(*) FROM runs WHERE status = 'running' AND started_at > ?",
                         (since,)).fetchone()[0] > 0
 
@@ -62,11 +62,13 @@ def health_warnings(conn, today: pd.Timestamp | None = None) -> list[str]:
 def main() -> None:
     init_db()
     with connect() as conn:
-        if another_running(conn):
+        conn.execute("BEGIN IMMEDIATE")
+        started_at = _now()
+        if another_running(conn, started_at):
             log.warning("Đang có một lần chạy khác, bỏ qua")
             return
         warnings = health_warnings(conn)
-        run_id = conn.execute("INSERT INTO runs (started_at, status) VALUES (?, 'running')", (_now(),)).lastrowid
+        run_id = conn.execute("INSERT INTO runs (started_at, status) VALUES (?, 'running')", (started_at,)).lastrowid
     status, message = "failed", ""
     started = time.monotonic()
     try:

@@ -6,12 +6,8 @@ Chạy: python -m src.backtest.screener
 Mô phỏng (một vị thế, tính bằng tiền thật):
 - Vốn capital.amount, mua theo lô capital.lot_size, phần tiền lẻ để không.
 - Tín hiệu ngày t (sau đóng cửa) → mua ở giá mở cửa phiên t+1, chọn ứng viên xếp hạng cao nhất
-  còn mua được. Không mua được khi mã không giao dịch phiên đó, trần cả phiên (giá thấp nhất vẫn
-  ≥ +6,5%, không có người bán) hoặc không đủ tiền cho một lô; khi đó thử ứng viên kế tiếp.
-- Giữ ít nhất hold_days phiên (không dưới min_hold_days, T+2) rồi bán ở giá mở cửa. Không bán được
-  khi mã không giao dịch hoặc sàn cả phiên (giá cao nhất vẫn ≤ −6,5%, không có người mua): dời sang
-  phiên sau và đếm là kẹt.
-- Bán và mua mã mới có thể trong cùng một phiên (bán ở giá mở cửa, tiền dùng ngay).
+  còn mua được. Bỏ mã mở sát trần, hoãn bán mã mở sát sàn. Dữ liệu ngày chỉ xác nhận có giao dịch.
+- Giữ ít nhất max(hold_days, min_hold_days) phiên. Tiền bán chờ cash_delay phiên trước lần mua mới.
 - Mua trừ fee_per_side; bán trừ fee_per_side + sell_tax. Vị thế còn mở ở phiên cuối đóng ở giá đóng cửa.
 
 Hạn chế: giá quá khứ đã điều chỉnh cổ tức nên số lô mua được là gần đúng; danh sách mã chỉ gồm mã
@@ -83,8 +79,8 @@ def simulate_portfolio(panel: Panel, candidates: pd.DataFrame, capital: float, l
 
     Trả về (equity tính bằng đồng theo phiên, danh sách lệnh, thống kê phụ).
     """
-    buy_cost = costs["fee_per_side"]
-    sell_cost = costs["fee_per_side"] + costs["sell_tax"]
+    buy_cost = costs["fee_per_side"] + costs.get("open_slippage", 0)
+    sell_cost = buy_cost + costs["sell_tax"]
     hold = max(hold_days, costs["min_hold_days"])
     n = len(panel.dates)
 
@@ -97,16 +93,17 @@ def simulate_portfolio(panel: Panel, candidates: pd.DataFrame, capital: float, l
         return not np.isnan(panel.open[i, j]) and panel.volume[i, j] > 0
 
     def ceiling_locked(i: int, j: int) -> bool:
-        return panel.low[i, j] >= panel.prev_close[i, j] * (1 + LIMIT_HIT)
+        return panel.open[i, j] >= panel.prev_close[i, j] * (1 + LIMIT_HIT)
 
     def floor_locked(i: int, j: int) -> bool:
-        return panel.high[i, j] <= panel.prev_close[i, j] * (1 - LIMIT_HIT)
+        return panel.open[i, j] <= panel.prev_close[i, j] * (1 - LIMIT_HIT)
 
     names = {j: s for s, j in panel.col.items()}
     cash, shares, held, entry_i = float(capital), 0, -1, -1
     equity = np.empty(n)
     trades: list[dict] = []
     blocked_top = 0
+    available = 0
 
     def sell(i: int, price: float) -> None:
         nonlocal cash, shares
@@ -120,10 +117,11 @@ def simulate_portfolio(panel: Panel, candidates: pd.DataFrame, capital: float, l
         if shares and i - entry_i >= hold:
             if tradable(i, held) and not floor_locked(i, held):
                 sell(i, panel.open[i, held])
+                available = i + costs.get("cash_delay", 0)
             else:
                 trades[-1]["stuck_sessions"] += 1
 
-        if not shares and i > 0:
+        if not shares and i > 0 and i >= available:
             for rank, j in enumerate(by_day.get(i - 1, [])):
                 if not tradable(i, j) or ceiling_locked(i, j):
                     blocked_top += rank == 0

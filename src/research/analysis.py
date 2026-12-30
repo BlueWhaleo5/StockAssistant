@@ -42,6 +42,8 @@ def quantile_excess(df: pd.DataFrame, factor: str, ret: str, q: int = QUANTILES)
 def top_turnover(df: pd.DataFrame, factor: str, step: int, q: int = QUANTILES) -> float:
     """Tỉ lệ mã của nhóm cao nhất bị thay mới sau mỗi `step` phiên."""
     d = df[["date", "symbol", factor]].dropna().copy()
+    if d.empty:
+        return float("nan")
     d["q"] = quantile_labels(d, factor, q)
     dates = np.sort(d["date"].unique())[::step]
     tops = d[(d["q"] == q) & d["date"].isin(dates)].groupby("date")["symbol"].apply(set)
@@ -49,30 +51,50 @@ def top_turnover(df: pd.DataFrame, factor: str, step: int, q: int = QUANTILES) -
     return float(np.mean(changes)) if changes else float("nan")
 
 
+def hac_mean(series: pd.Series, lag: int) -> dict:
+    """Bartlett/Newey-West inference on the daily mean, allowing overlapping labels."""
+    x = series.dropna().to_numpy(dtype=float)
+    n = len(x)
+    if n < 3:
+        return {"hac_t": None, "ci95": None}
+    mean = float(x.mean())
+    u = x - mean
+    lag = min(n - 1, lag)
+    var = u @ u + 2 * sum((1 - j / (lag + 1)) * (u[j:] @ u[:-j]) for j in range(1, lag + 1))
+    se = float(np.sqrt(max(0, var)) / n)
+    return {"hac_t": mean / se if se > 1e-15 else None, "ci95": [mean - 1.96 * se, mean + 1.96 * se]}
+
+
 def ic_summary(ic: pd.Series, step: int) -> dict:
     """Trung bình IC; t-stat tính trên mẫu cách nhau `step` phiên (không chồng lấn nhãn)."""
     sample = ic.iloc[::step]
     t = sample.mean() / sample.std() * np.sqrt(len(sample)) if len(sample) > 2 and sample.std() > 0 else 0.0
     return {"ic_mean": float(ic.mean()), "ic_pos": float((ic > 0).mean()), "t_stat": float(t),
-            "n_days": int(len(ic))}
+            "n_days": int(len(ic)), **hac_mean(ic, step - 1)}
 
 
 def analyze_factor(df: pd.DataFrame, factor: str, horizons: list[int], round_trip: float,
                    periods: dict[str, tuple]) -> dict:
     """Kết quả cho từng giai đoạn × khoảng giữ. df cần cột fwd_ret_<h>."""
     out = {}
-    for period, (start, end) in periods.items():
+    signs: dict[int, bool] = {}
+    for period, (start, end) in sorted(periods.items(), key=lambda item: item[1][0]):
         part = df[(df["date"] >= start) & (df["date"] < end)]
         res = {}
         for h in horizons:
             ret = f"fwd_ret_{h}"
-            ic = daily_rank_ic(part, factor, ret)
-            qx = quantile_excess(part, factor, ret)
+            sample = part
+            if period == "in_sample":
+                days = np.sort(part["date"].unique())
+                sample = part[part["date"].isin(days[:-(h + 1)])]
+            ic = daily_rank_ic(sample, factor, ret)
+            qx = quantile_excess(sample, factor, ret).reindex(columns=range(1, QUANTILES + 1))
             top, bottom = float(qx[QUANTILES].mean()), float(qx[1].mean())
-            # Chiều tốt hơn: nếu IC âm thì nhóm "tốt" là nhóm 1 (giá trị thấp).
-            positive = ic.mean() >= 0
+            if period == "in_sample":
+                signs[h] = bool(ic.mean() >= 0)
+            positive = signs.get(h, True)
             best = top if positive else bottom
-            side = part if positive else part.assign(**{factor: -part[factor]})
+            side = sample if positive else sample.assign(**{factor: -sample[factor]})
             turnover = top_turnover(side, factor, h)
             res[str(h)] = {
                 **ic_summary(ic, h),
@@ -80,7 +102,7 @@ def analyze_factor(df: pd.DataFrame, factor: str, horizons: list[int], round_tri
                 "spread": top - bottom,
                 "monotonic": float(pd.Series(qx.mean().to_numpy()).corr(pd.Series(range(QUANTILES)),
                                                                          method="spearman")),
-                "top_turnover": turnover,
+                "direction": 1 if positive else -1, "top_turnover": turnover,
                 "best_side_excess": best,
                 "best_side_net": best - turnover * round_trip,
                 "best_side_net_annual": (best - turnover * round_trip) * 250 / h,
