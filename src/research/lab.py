@@ -56,7 +56,7 @@ def evaluate_signal(pred: pd.DataFrame, name: str, h: int, k: int) -> dict:
     )
 
 
-def simulate(pred, name, h, settings, market, quotes, history, optimize=False, *, budget_rule=None):
+def simulate(pred, name, h, settings, market, quotes, history, optimize=False, *, budget_rule=None, one_lot_exit=False):
     if optimize and budget_rule is not None:
         raise ValueError("Choose one allocation rule")
     capital, k = settings["capital"], settings["k"]
@@ -86,7 +86,9 @@ def simulate(pred, name, h, settings, market, quotes, history, optimize=False, *
                 if sym in bars:
                     row = bars[sym]
                     capacity = int(row.open_capacity) // 100 * 100
-                    opening[sym] = Quote(row.open, None, None, capacity, row.reference, capacity, capacity)
+                    # Optimistic sensitivity only. Never relax entry constraints.
+                    sell = 100 if one_lot_exit and sym in book.to_sell and 0 < row.open_capacity < 100 else capacity
+                    opening[sym] = Quote(row.open, None, None, max(capacity, sell), row.reference, capacity, sell)
             fills.extend(book.fill(str(date.date()), opening, costs))
         nav = book.mark(str(date.date()), {s: bars[s].close for s in book.positions if s in bars})
         curve.append(nav)

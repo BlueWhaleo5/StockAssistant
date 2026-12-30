@@ -27,6 +27,11 @@ class Quote:
     prev_close: float | None
     buy_capacity: int | None = None
     sell_capacity: int | None = None
+    extra_slippage: float = 0.0
+
+    def __post_init__(self):
+        if not 0 <= self.extra_slippage < 1:
+            raise ValueError("Invalid extra slippage")
 
 
 @dataclass
@@ -93,7 +98,7 @@ class Book:
                     continue
                 basis = pos["cost"] * qty / pos["shares"]
                 gross = qty * q.open * PRICE_UNIT
-                rate = sell_cost + slip + self._odd_rate(qty)
+                rate = sell_cost + slip + q.extra_slippage + self._odd_rate(qty)
                 proceeds = gross * (1 - rate)
                 if delay:
                     self.receivables.append((self.session + delay, proceeds))
@@ -127,7 +132,7 @@ class Book:
                     continue
                 px = q.open * PRICE_UNIT
                 budget = self.budgets.get(sym, target)
-                unit = px * (1 + buy_cost + slip + (self.odd_slippage if self.odd_lot else 0))
+                unit = px * (1 + buy_cost + slip + q.extra_slippage + (self.odd_slippage if self.odd_lot else 0))
                 shares = int(min(budget, self.cash) // unit)
                 if q.buy_capacity is not None:
                     shares = min(shares, q.buy_capacity)
@@ -137,7 +142,7 @@ class Book:
                     if self.receivables and self.cash < unit * (1 if self.odd_lot else self.lot_size):
                         deferred.append(sym)
                     continue
-                rate = buy_cost + slip + self._odd_rate(shares)
+                rate = buy_cost + slip + q.extra_slippage + self._odd_rate(shares)
                 cost = shares * px * (1 + rate)
                 self.cash -= cost
                 self.positions[sym] = {"shares": shares, "entry_session": self.session, "entry_date": date,

@@ -51,7 +51,8 @@ def enrich(frame: pd.DataFrame, bars: pd.DataFrame, root: Path) -> pd.DataFrame:
 
     dates = frame.groupby("symbol").date
     parts = []
-    for sym, price in bars.groupby("symbol"):
+    for key, price in bars.groupby("symbol"):
+        sym = str(key)
         path = root / "flows" / f"{sym}.parquet"
         if sym not in dates.groups or not path.exists():
             continue

@@ -1,5 +1,7 @@
 # StockAssistant
 
+[P16–P22 · Độ tin cậy, chi phí giao dịch và 24 sổ mô phỏng](docs/RELIABILITY.md)
+
 [Sáu phép kiểm tra độ ổn định và giai đoạn cuối năm](docs/ROBUSTNESS.md)
 
 [Hướng dẫn kiểm định lịch sử với mã từng rời sàn, dòng tiền và báo cáo quý](docs/HISTORICAL_VALIDATION.md)
