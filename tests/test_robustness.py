@@ -146,3 +146,13 @@ def test_cache_rejects_changed_features(tmp_path):
     y = pd.Series([1.0])
     assert cache_directory(tmp_path, frame, x, y) != cache_directory(tmp_path, frame, x + 1, y)
     assert cache_directory(tmp_path, frame, x, y) != cache_directory(tmp_path, frame, x, y + 1)
+
+
+def test_snapshot_preserves_membership_for_current_names():
+    from src.research.bridge import snapshot_eligibility
+
+    dates = pd.date_range("2025-01-01", periods=5)
+    bars = pd.DataFrame(dict(date=dates, symbol=["AAA", "AAA", "AAA", "BBB", "CCC"]))
+    current = pd.DataFrame(dict(symbol=["AAA", "BBB", "CCC"], status=["normal", "unknown", "normal"]))
+    members = pd.DataFrame(dict(symbol=["AAA", "ZZZ"], start=[dates[1], dates[2]], end=[dates[1], dates[4]]))
+    assert snapshot_eligibility(bars, current, members).tolist() == [False, True, False, False, True]

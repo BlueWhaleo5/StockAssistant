@@ -13,6 +13,17 @@ from src.research.lab_models import design, tree_parameters
 from src.research.robustness import market_inputs, protocol, settings
 
 
+def snapshot_eligibility(bars, universe, members):
+    """Preserve the original snapshot rule, including names present in both sources."""
+    eligible = ~bars.symbol.isin(set(members.symbol) | set(universe.loc[universe.status == "unknown", "symbol"]))
+    indices = bars.groupby("symbol").groups
+    for row in members.itertuples():
+        if row.symbol in indices:
+            ix = indices[row.symbol]
+            eligible.loc[ix[bars.loc[ix, "date"].between(row.start, row.end)]] = True
+    return eligible
+
+
 def snapshot(root: Path):
     cutoff = protocol()["train_cutoff"]
 
@@ -24,7 +35,7 @@ def snapshot(root: Path):
     prices = {s: read("raw/" + s) for s in u.symbol}
     m, t = read("raw/VNINDEX"), read("raw/VN30")
     x = adapt_history(dict(index=m, target=t, calendar=pd.DatetimeIndex(m.date).intersection(t.date), prices=prices))
-    x["eligible"] = ~x.symbol.isin(u[u.status == "unknown"].symbol)
+    x["eligible"] = snapshot_eligibility(x, u, pd.read_parquet(root / "hose_membership.parquet"))
     return prepare(x, [10], 1e9, proxy=True)
 
 
