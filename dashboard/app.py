@@ -201,6 +201,45 @@ with tab_scan:
 
 # ---------------------------------------------------------------- nghiên cứu
 with tab_research:
+    relative_runs = sorted((get_path("reports") / "relative").glob("*/summary.json"), reverse=True)
+    if relative_runs:
+        st.subheader("Vượt VN30 và vốn theo lô · P35–P40")
+        rel_file = st.selectbox("Bộ kết quả P35–P40", relative_runs, format_func=lambda p: p.parent.name)
+        rel_root = rel_file.parent
+        rel_info = json.loads(rel_file.read_text())
+        st.caption(f"{rel_info['start']} đến {rel_info['end']} · {rel_info['sessions']} phiên · "
+                   "Giá điều chỉnh, thanh khoản mô phỏng. Các cửa sổ 250 phiên chồng lấn.")
+        rk = st.radio("Số mã tối đa P35–P40", [1, 5], horizontal=True)
+        st.caption(f"Vốn {2*rk} triệu đồng. commit là P24, beat xếp hạng theo khả năng vượt VN30, "
+                   "fit cân đối thứ hạng với tiền có thể mua lô chẵn. unit là mô phỏng mua từng cổ phiếu.")
+        rel_tab = pd.read_csv(rel_root / "results.csv", index_col=0)
+        rel_tab = rel_tab[rel_tab.index.str.endswith(f"_k{rk}")]
+        rel_pct = ["total_return", "max_drawdown", "es95", "exposure", "excess"]
+        st.dataframe(rel_tab[[*rel_pct, "sharpe", "beta"]].style.format(
+            {**dict.fromkeys(rel_pct, "{:.2%}"), "sharpe": "{:.2f}", "beta": "{:.2f}"}))
+        rel_plot = st.multiselect("Đường NAV P35–P40", [*rel_tab.index, "vn30", "vnindex"],
+                                  default=[f"{n}_k{rk}" for n in ("commit", "beat", "fit")] + ["vn30"])
+        if rel_plot:
+            st.line_chart(pd.read_csv(rel_root / "nav.csv", index_col=0, parse_dates=True)[rel_plot])
+        rel_views = {"Khởi tạo lại": "window_summary", "Vốn ban đầu": "capital", "Tăng trượt giá": "stress",
+                     "Tác động từng mã": "attribution", "Khoảng tin cậy": "paired", "Chọn mô hình": "selection",
+                     "Phơi nhiễm nhân tố": "exposures", "Kiểm soát rủi ro": "guard"}
+        rel_view = st.selectbox("Chi tiết P35–P40", list(rel_views))
+        rel_df = pd.read_csv(rel_root / (rel_views[rel_view] + ".csv"))
+        if "k" in rel_df:
+            rel_df = rel_df[rel_df.k == rk]
+        elif "strategy" in rel_df:
+            rel_df = rel_df[rel_df.strategy.isin(rel_tab.index)]
+        elif "base" in rel_df:
+            rel_df = rel_df[rel_df.base == ("ridge" if rk == 1 else "ensemble")]
+        elif "model" in rel_df:
+            rel_df = rel_df[rel_df.model.isin(rel_tab.signal)]
+        st.dataframe(rel_df, hide_index=True)
+        rel_seal = get_path("reports") / "independent" / "seal.json"
+        if rel_seal.exists():
+            rel_evidence = json.loads(rel_seal.read_text())["evidence"]
+            st.caption(f"P40 · Khóa sau phiên {rel_evidence['end']}. Phiên kiểm tra {rel_evidence['books']} "
+                       "sổ P28 cũ được tách khỏi đánh giá 16 sổ mới. Chỉ xét sau 60 phiên và 10 vị thế đã đóng mỗi sổ.")
     frontiers = sorted((get_path("reports") / "frontier").glob("*/summary.json"), reverse=True)
     if frontiers:
         st.subheader("Kỳ nắm giữ và chi phí · P29–P34")
