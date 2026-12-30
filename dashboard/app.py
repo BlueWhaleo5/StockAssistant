@@ -201,6 +201,36 @@ with tab_scan:
 
 # ---------------------------------------------------------------- nghiên cứu
 with tab_research:
+    studies = sorted((get_path("reports") / "robustness").glob("*/complete.json"), reverse=True)
+    if studies:
+        st.subheader("Kiểm định độ ổn định")
+        runfile = st.selectbox("Kết quả nghiên cứu", studies, format_func=lambda p: p.parent.name)
+        folder = runfile.parent
+        locked = pd.read_csv(folder / "holdout.csv")
+        st.caption("Kiểm định theo cấu hình đã khóa. Mọi kết quả dùng dữ liệu giá điều chỉnh và khớp lệnh mô phỏng.")
+        st.dataframe(locked[["strategy", "start", "end", "sessions", "closed", "total_return",
+                             "benchmark", "max_drawdown", "verdict"]].style.format(
+            {c: "{:.2%}" for c in ["total_return", "benchmark", "max_drawdown"]}))
+        if locked.closed.sum() == 0:
+            st.warning("Chưa đóng vị thế nào. Kết quả chưa cho biết chất lượng chọn mã.")
+        gate = pd.read_csv(folder / "holdout_gate.csv", index_col=0, parse_dates=True)
+        st.line_chart(gate[["vn30", "ma200"]])
+        panels = {"Tách nguyên nhân H10": "bridge", "Độ nhạy theo seed": "ablation",
+                  "Độ trùng mã đứng đầu": "signals", "Phân bổ vốn": "allocation",
+                  "Xác suất quá khớp": "pbo", "Bootstrap theo khối": "bootstrap", "Trạng thái thị trường": "regime"}
+        panel_name = st.selectbox("Phân tích trên tập phát triển", list(panels))
+        table_path = folder / (panels[panel_name] + ".csv")
+        table = pd.read_csv(table_path)
+        if "k" in table:
+            slots = st.radio("Số mã tối đa", [1, 5], horizontal=True)
+            table = table[table.k == slots]
+        if "strategy" in table:
+            names = st.multiselect("Chiến lược", table.strategy.unique().tolist(),
+                                   default=["ridge_h60_k1", "ensemble_h60_k5"])
+            table = table[table.strategy.isin(names)]
+        st.dataframe(table)
+        st.caption("Lợi nhuận và tỷ lệ dùng thang thập phân. 0,01 tương ứng 1%. Bootstrap đo chênh lệch trung bình ngày so với VN30.")
+        st.download_button("Tải bảng đang xem", table.to_csv(index=False), table_path.name)
     runs = sorted((get_path("reports") / "validation").glob("*/validation.json"), reverse=True)
     if runs:
         st.subheader("Kiểm định lịch sử HOSE")
