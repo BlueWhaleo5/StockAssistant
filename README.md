@@ -1,5 +1,7 @@
 # StockAssistant
 
+[P23–P28 · Khớp lệnh, hiệu chỉnh và kiểm định tiếp theo](docs/TRIALS.md)
+
 [P16–P22 · Độ tin cậy, chi phí giao dịch và 24 sổ mô phỏng](docs/RELIABILITY.md)
 
 [Sáu phép kiểm tra độ ổn định và giai đoạn cuối năm](docs/ROBUSTNESS.md)
