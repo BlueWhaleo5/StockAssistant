@@ -113,7 +113,7 @@ def ic_section(conn, s: dict) -> list[str]:
                      " (cần ≳ 2 mới đáng tin; 3 tháng ≈ 6 điểm nên thường chưa đủ)")
     else:
         lines.append(f"- Mới {len(indep)} điểm không chồng lấn, chưa đủ để kiểm định")
-    pred = pd.read_sql("SELECT trade_date, signal, actual_return FROM predictions WHERE actual_return IS NOT NULL", conn)
+    pred = pd.read_sql("SELECT trade_date, signal, actual_return FROM predictions WHERE actual_return IS NOT NULL AND model_version NOT GLOB 'replay_*'", conn)
     spread = pred.groupby("trade_date").apply(
         lambda g: g.loc[g["signal"] == 1, "actual_return"].mean() - g["actual_return"].mean()).dropna()
     if len(spread):

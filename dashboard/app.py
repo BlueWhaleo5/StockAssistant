@@ -128,7 +128,7 @@ with tab_paper:
                          width="stretch", hide_index=True)
 
         st.subheader("Mô hình trên dữ liệu thật")
-        pred = query("SELECT trade_date, symbol, probability, signal, actual_return FROM predictions")
+        pred = query("SELECT trade_date, symbol, probability, signal, actual_return FROM predictions WHERE model_version NOT GLOB 'replay_*'")
         done = pred.dropna(subset=["actual_return"])
         if done.empty:
             st.write(f"Chưa có dự đoán nào đủ {s['paper']['model_horizon']} phiên để đối chiếu. "
@@ -201,6 +201,32 @@ with tab_scan:
 
 # ---------------------------------------------------------------- nghiên cứu
 with tab_research:
+    lab = get_path("reports") / "lab"
+    paths = sorted(lab.glob("*/report.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if paths:
+        st.subheader("So sánh mô hình trên cùng giai đoạn")
+        chosen = st.selectbox("Lần chạy", paths, format_func=lambda p: p.parent.name)
+        result = json.loads(chosen.read_text(encoding="utf-8"))
+        if result["source"] == "DEMO":
+            st.warning("Dữ liệu mô phỏng. Không dùng kết quả này để đánh giá hiệu suất trên HOSE.")
+        elif result["source"] == "PROXY":
+            st.warning("Giá điều chỉnh và danh sách mã hiện tại. Số lô và khả năng khớp chỉ là ước tính.")
+        st.caption(f"{result['start']} → {result['end']} · {result['symbols']} mã · "
+                   f"Vốn {vnd(result['settings']['capital'])} · VN30 {result['vn30_return']:+.2%}")
+        summary = pd.DataFrame(result["trials"]).set_index("strategy")
+        st.dataframe(summary[["rank_ic","ndcg","top_excess","total_return","sharpe","max_drawdown",
+                              "n_trades","costs_vnd","stale_marks"]].style.format(
+            {"rank_ic":"{:.3f}","ndcg":"{:.3f}","top_excess":"{:+.2%}","total_return":"{:+.2%}",
+             "sharpe":"{:.2f}","max_drawdown":"{:.2%}","costs_vnd":"{:,.0f}"}, na_rep="—"), width="stretch")
+        curves = pd.read_csv(chosen.parent / "equity.csv",index_col=0,parse_dates=True)
+        selected = st.multiselect("Đường vốn", curves.columns.tolist(), default=[curves.columns[0],"VN30"])
+        if selected:
+            st.line_chart(curves[selected] / result["settings"]["capital"] - 1)
+        with st.expander("Cấu hình, mốc huấn luyện và kiểm định"):
+            st.json(result)
+        st.download_button("Tải lịch sử khớp lệnh", (chosen.parent / "fills.csv").read_bytes(), "fills.csv")
+    else:
+        st.code("python -m src.research.lab --demo")
     st.write("Chi tiết và kết luận: `docs/RESEARCH_PLAN.md`.")
     cap = read_json("research/capital.json")
     if cap:
@@ -222,7 +248,7 @@ with tab_research:
                            "deflated_sharpe"]].style.format({"total_return": "{:.1%}", "max_drawdown": "{:.1%}",
                                                              "deflated_sharpe": "{:.2f}"}),
                      width="stretch", hide_index=True)
-    if not cap and not combos:
+    if not cap and not combos and not paths:
         st.info("Chưa có kết quả nghiên cứu. Chạy: `python -m src.research.run all`")
 
 # ---------------------------------------------------------------- nhật ký

@@ -17,7 +17,7 @@ import pandas as pd
 
 PARAMS = {"objective": "binary", "learning_rate": 0.03, "num_leaves": 15, "min_child_samples": 200,
           "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.8, "reg_lambda": 1.0,
-          "n_estimators": 500, "verbose": -1}
+          "n_jobs": 2, "n_estimators": 500, "verbose": -1}
 VALID_SHARE = 0.2
 EARLY_STOP = 50
 MIN_TRAIN_ROWS = 500

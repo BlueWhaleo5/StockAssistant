@@ -57,11 +57,14 @@ def parse_section(quarters: list[dict], fields: dict[str, str]) -> pd.DataFrame:
 def combine(income: pd.DataFrame, balance: pd.DataFrame, today: pd.Timestamp) -> pd.DataFrame:
     """Ghép báo cáo kết quả kinh doanh và cân đối kế toán theo quý; kiểm tra ngày công bố."""
     df = income.merge(balance, on=["year", "quarter"], how="outer", suffixes=("", "_bs"))
-    df["public_date"] = df["public_date"].fillna(df.pop("public_date_bs")) if "public_date_bs" in df else df["public_date"]
+    # Never expose balance sheet figures before both statements have been released.
+    dates = df[["public_date", "public_date_bs"]].apply(pd.to_datetime)
+    df["public_date"] = dates.max(axis=1)
+    df = df[df["public_date"].isna() | (df["public_date"] <= today)].copy()
     df["end"] = pd.PeriodIndex.from_fields(year=df["year"], quarter=df["quarter"], freq="Q").end_time.normalize()
-    bad = df["public_date"].notna() & ((df["public_date"] < df["end"]) | (df["public_date"] > today))
+    bad = df["public_date"].notna() & (df["public_date"] < df["end"])
     if bad.any():
-        log.warning("Bỏ ngày công bố vô lý (trước cuối quý hoặc ở tương lai) của %d quý", bad.sum())
+        log.warning("Bỏ ngày công bố vô lý (trước cuối quý) của %d quý", bad.sum())
         df.loc[bad, "public_date"] = pd.NaT
     df["lag_assumed"] = df["public_date"].isna()
     df["public_date"] = df["public_date"].fillna(df["end"] + pd.Timedelta(days=MISSING_LAG_DAYS))

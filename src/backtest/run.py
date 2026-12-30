@@ -30,8 +30,8 @@ def simulate(prices: pd.DataFrame, signals: pd.Series, costs: dict) -> tuple[pd.
     prices = prices.sort_values("date").reset_index(drop=True)
     sig = signals.reindex(pd.DatetimeIndex(prices["date"])).fillna(0).astype(bool).to_numpy()
     opens, closes = prices["open"].to_numpy(), prices["close"].to_numpy()
-    buy_cost = costs["fee_per_side"]
-    sell_cost = costs["fee_per_side"] + costs["sell_tax"]
+    buy_cost = costs["fee_per_side"] + costs.get("open_slippage", 0)
+    sell_cost = buy_cost + costs["sell_tax"]
     min_hold = costs["min_hold_days"]
 
     cash, shares, entry_i = 1.0, 0.0, -1
@@ -46,14 +46,16 @@ def simulate(prices: pd.DataFrame, signals: pd.Series, costs: dict) -> tuple[pd.
         trades[-1].update(exit_date=prices.at[i, "date"], exit_price=price,
                           net_return=cash / entry_value - 1)
 
+    available = 0
     for i in range(len(prices)):
         if i > 0:
-            if shares == 0 and sig[i - 1]:
+            if shares == 0 and sig[i - 1] and i >= available:
                 trades.append({"entry_date": prices.at[i, "date"], "entry_price": opens[i],
                                "entry_value": cash})
                 shares, cash, entry_i = cash * (1 - buy_cost) / opens[i], 0.0, i
             elif shares > 0 and not sig[i - 1] and i - entry_i >= min_hold:
                 close_trade(i, opens[i])
+                available = i + costs.get("cash_delay", 0)
         equity[i] = cash + shares * closes[i]
 
     if shares > 0:

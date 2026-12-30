@@ -87,6 +87,7 @@ def build(exchange: str, today: pd.Timestamp | None = None) -> pd.DataFrame:
         "status": df["tradingStatus"].map(classify_status),
         "snapshot_date": today if today is not None else _today(),
     })
+    out["snapshot_date"] = out["snapshot_date"].astype("datetime64[ns]")
     unknown = out.loc[out["status"] == "unknown", ["symbol", "trading_status"]]
     if not unknown.empty:
         log.warning("Trạng thái chưa biết, coi như không gợi ý mua: %s",
@@ -97,6 +98,15 @@ def build(exchange: str, today: pd.Timestamp | None = None) -> pd.DataFrame:
 def load() -> pd.DataFrame | None:
     path = universe_file()
     return pd.read_parquet(path) if path.exists() else None
+
+
+def as_of(date: pd.Timestamp) -> pd.DataFrame | None:
+    current = load()
+    if current is not None and current["snapshot_date"].max() <= date:
+        return current
+    archive = universe_file().parent / "universe_history"
+    candidates = [p for p in archive.glob("*.parquet") if p.stem <= f"{date:%Y-%m-%d}"]
+    return pd.read_parquet(max(candidates)) if candidates else None
 
 
 def diff(old: pd.DataFrame, new: pd.DataFrame) -> list[str]:
@@ -142,6 +152,14 @@ def refresh(force: bool = False) -> pd.DataFrame:
             return old
         for msg in diff(old, new):
             log.info(msg)
+    for snap in (old, new):
+        if snap is not None:
+            archive = universe_file().parent / "universe_history"
+            archive.mkdir(exist_ok=True)
+            day = pd.Timestamp(snap["snapshot_date"].max())
+            dest = archive / f"{day:%Y-%m-%d}.parquet"
+            if not dest.exists():
+                snap.to_parquet(dest, index=False)
     new.to_parquet(universe_file(), index=False)
     log.info("Đã lưu danh sách %s: %d mã (%s)", cfg["exchange"], len(new),
              ", ".join(f"{k} {v}" for k, v in new["status"].value_counts().items()))

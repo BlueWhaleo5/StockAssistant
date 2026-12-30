@@ -62,7 +62,9 @@ target:
 costs:
   fee_per_side: 0.0015     # phí giao dịch mỗi chiều (0,15%), chỉnh theo công ty chứng khoán
   sell_tax: 0.001          # thuế bán 0,1%
-  min_hold_days: 2         # T+2: không bán trước 2 phiên
+  min_hold_days: 3         # lệnh tại giá mở cửa: sớm nhất T+3, sau thanh toán chiều T+2
+  cash_delay: 3            # không ứng trước, tiền khả dụng tại mở cửa T+3
+  open_slippage: 0.001     # giả định 10 bps mỗi chiều, chưa hiệu chỉnh bằng lệnh thật
 
 validation:
   train_years: 3

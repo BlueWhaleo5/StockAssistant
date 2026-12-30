@@ -12,7 +12,7 @@
 WITH base AS (
     SELECT trade_date, model_version, probability AS x, actual_return AS y
     FROM predictions
-    WHERE actual_return IS NOT NULL
+    WHERE actual_return IS NOT NULL AND model_version NOT GLOB 'replay_*'
 ),
 ranked AS (
     SELECT trade_date, model_version,

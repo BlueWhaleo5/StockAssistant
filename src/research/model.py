@@ -16,7 +16,7 @@ from src.utils.logging import get_logger
 log = get_logger(__name__)
 PARAMS = {"objective": "regression", "learning_rate": 0.03, "num_leaves": 31, "min_child_samples": 500,
           "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.8, "reg_lambda": 1.0,
-          "n_estimators": 1000, "verbose": -1}
+          "n_jobs": 2, "n_estimators": 1000, "verbose": -1}
 
 
 def rank_label(data: pd.DataFrame, ret: str) -> pd.Series:

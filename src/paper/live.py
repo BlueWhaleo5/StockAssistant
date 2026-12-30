@@ -20,7 +20,7 @@ import pandas as pd
 
 from src import notify
 from src.config import get_path, get_settings
-from src.data.universe import load as load_universe
+from src.data.universe import as_of
 from src.features.build import FEATURES
 from src.paper.engine import Book, Quote
 from src.research.factors import FACTOR_NAMES
@@ -55,8 +55,7 @@ class Market:
         if date not in df.index:
             return Quote(None, None, None, 0, prev)
         r = df.loc[date]
-        prices = [r["open"], r["high"], r["low"], r["close"]]
-        return Quote(float(r["open"]), float(max(prices)), float(min(prices)), float(r["volume"]), prev)
+        return Quote(float(r["open"]), None, None, float(r["volume"]), prev)
 
     def close(self, sym: str, date: pd.Timestamp) -> float | None:
         df = self.frame(sym)
@@ -72,23 +71,30 @@ def _model_file():
     return get_path("models") / "paper_model.pkl"
 
 
+def mature_data(data: pd.DataFrame, latest: pd.Timestamp, h: int) -> pd.DataFrame:
+    # fwd_ret was computed on the full panel. A date filter alone leaks its endpoint.
+    sessions = pd.DatetimeIndex(data.loc[data["date"] <= latest, "date"].unique()).sort_values()
+    return data[data["date"].isin(sessions[:-(h + 1)])].copy()
+
+
 def ensure_model(data: pd.DataFrame, s: dict, latest: pd.Timestamp) -> list:
     """Nạp mô hình; train lại nếu chưa có hoặc đã qua retrain_sessions phiên kể từ lần train trước."""
     p = s["paper"]
     path = _model_file()
+    signature = (p["model_seeds"], s["validation"]["train_years"], MODEL_COLS, "pit-v1")
     saved = _load_model(path)
     if saved is not None:
         trained_at = pd.Timestamp(saved["trained_at"])
         age = data.loc[(data["date"] > trained_at) & (data["date"] <= latest), "date"].nunique()
-        if age < p["retrain_sessions"] and saved["horizon"] == p["model_horizon"]:
+        if trained_at <= latest and saved.get("signature") == signature and age < p["retrain_sessions"] and saved["horizon"] == p["model_horizon"]:
             return saved["models"]
     h = p["model_horizon"]
-    hist = data[data["date"] <= latest].copy()
+    hist = mature_data(data, latest, h)
     label = f"rank_label_{h}"
     hist[label] = rank_label(hist, f"fwd_ret_{h}")
     log.info("Train lại mô hình xếp hạng %d phiên trên dữ liệu đến %s", h, f"{latest:%Y-%m-%d}")
     models = train_latest(hist, MODEL_COLS, label, s["validation"]["train_years"], gap=h + 1, seeds=p["model_seeds"])
-    save_pickle(path, {"trained_at": f"{latest:%Y-%m-%d}", "horizon": h, "models": models})
+    save_pickle(path, {"signature": signature, "trained_at": f"{latest:%Y-%m-%d}", "horizon": h, "models": models})
     return models
 
 
@@ -105,7 +111,7 @@ def _load_model(path) -> dict | None:
 
 def _model_version() -> str:
     saved = _load_model(_model_file())
-    return "rank_" + saved["trained_at"] if saved else "none"
+    return "rank_pit1_" + saved["trained_at"] if saved else "none"
 
 
 def _main_k(s: dict) -> int:
@@ -121,21 +127,25 @@ def ranked_scores(data: pd.DataFrame, date: pd.Timestamp, models: list, s: dict)
     rows = data[data["date"] == date]
     uni = s["universe"]
     blocked = set(uni.get("exclude") or [])
-    snap = load_universe()
+    snap = as_of(date)
     if snap is not None:
         bad = set(uni.get("exclude_status") or []) | set(uni.get("watch_status") or [])
-        blocked |= set(snap.loc[snap["status"].isin(bad), "symbol"])
+        allowed = snap.loc[~snap["status"].isin(bad), "symbol"]
+        rows = rows[rows["symbol"].isin(allowed)]
+    else:
+        log.warning("Không có ảnh danh sách mã đến %s, bỏ qua xếp hạng", date)
+        return pd.DataFrame(columns=["symbol", "score"])
     rows = rows[~rows["symbol"].isin(blocked)]
     if rows.empty:
         return pd.DataFrame(columns=["symbol", "score"])
     score = predict(models, rows[MODEL_COLS])
-    return (rows[["symbol"]].assign(score=score).sort_values("score", ascending=False).reset_index(drop=True))
+    return (rows[["symbol"]].assign(score=score).sort_values(["score", "symbol"], ascending=[False, True]).reset_index(drop=True))
 
 
 def log_predictions(conn, date: pd.Timestamp, scores: pd.DataFrame, k: int, version: str) -> None:
     """Lưu điểm mọi mã để sau horizon phiên đối chiếu với lợi nhuận thật (RankIC thực tế)."""
     ds = f"{date:%Y-%m-%d}"
-    conn.executemany("INSERT OR REPLACE INTO predictions (trade_date, symbol, probability, signal, model_version, "
+    conn.executemany("INSERT OR IGNORE INTO predictions (trade_date, symbol, probability, signal, model_version, "
                      "actual_return) VALUES (?, ?, ?, ?, ?, NULL)",
                      [(ds, r.symbol, float(r.score), int(i < k), version) for i, r in enumerate(scores.itertuples())])
 
@@ -156,7 +166,7 @@ def update_actuals(conn, data: pd.DataFrame, horizon: int) -> int:
 
 def live_ic(conn) -> dict:
     """RankIC thực tế theo ngày từ các dự đoán đã có lợi nhuận thật."""
-    df = pd.read_sql("SELECT trade_date, probability, actual_return FROM predictions WHERE actual_return IS NOT NULL", conn)
+    df = pd.read_sql("SELECT trade_date, probability, actual_return FROM predictions WHERE actual_return IS NOT NULL AND model_version NOT GLOB 'replay_*'", conn)
     if df.empty:
         return {"days": 0}
     ic = df.groupby("trade_date").apply(
@@ -293,7 +303,10 @@ def init(reset: bool = False) -> str:
         books = make_books(s)
         models = ensure_model(data, s, latest)
         scores = ranked_scores(data, latest, models, s)
-        log_predictions(conn, latest, scores, _main_k(s), _model_version())
+        version = _model_version()
+        if latest < pd.Timestamp.now(tz="Asia/Ho_Chi_Minh").tz_localize(None).normalize():
+            version = "replay_" + version
+        log_predictions(conn, latest, scores, _main_k(s), version)
         ranked = list(scores["symbol"])
         market = Market()
         for name, book in books.items():
@@ -321,9 +334,10 @@ def daily(now: pd.Timestamp | None = None) -> str | None:
         if todo.empty:
             log.info("Không có phiên mới sau %s", f"{done:%Y-%m-%d}")
             return None
-        models = ensure_model(data, s, todo[-1])
-        version = _model_version()
+        today = (now if now is not None else pd.Timestamp.now(tz="Asia/Ho_Chi_Minh").tz_localize(None)).normalize()
         for date in todo:
+            models = ensure_model(data, s, date)
+            version = ("" if date == today else "replay_") + _model_version()
             scores = ranked_scores(data, date, models, s)
             log_predictions(conn, date, scores, _main_k(s), version)
             ranked = list(scores["symbol"])
@@ -334,7 +348,8 @@ def daily(now: pd.Timestamp | None = None) -> str | None:
                 _record(conn, book, date, fills, eq, in_mkt)
             log.info("Tiền ảo: đã xử lý phiên %s", f"{date:%Y-%m-%d}")
         save_books(conn, books)
-        filled = update_actuals(conn, data, s["paper"]["model_horizon"])
+        h = s["paper"]["model_horizon"]
+        filled = update_actuals(conn, mature_data(data, todo[-1], h), h)
         if filled:
             log.info("Đã điền lợi nhuận thật cho %d dự đoán", filled)
         return report(conn, books, todo[-1], s, market)
@@ -347,11 +362,13 @@ def _vnd(x: float) -> str:
 def report(conn, books: dict[str, Book], date: pd.Timestamp, s: dict, market: Market, title: str = "Tiền ảo") -> str:
     ds = f"{date:%Y-%m-%d}"
     lines = [f"StockAssistant – {title}, phiên {ds}"]
+    if conn.execute("SELECT 1 FROM predictions WHERE model_version GLOB 'replay_*' LIMIT 1").fetchone():
+        lines.append("Có phiên chạy bù trong lịch sử danh mục. RankIC trực tiếp loại dự báo chạy bù.")
     for name, b in books.items():
         start = conn.execute("SELECT MIN(date) FROM paper_equity WHERE portfolio = ?", (name,)).fetchone()[0]
         tag = " (bóng, chỉ để so sánh)" if is_shadow(s, name) else ""
         lines.append(f"{name}{tag}: {_vnd(b.equity())} ({b.equity() / b.capital - 1:+.1%} từ {start}), "
-                     f"tiền mặt {_vnd(b.cash)}")
+                     f"tiền mặt {_vnd(b.cash)}, chờ về {_vnd(sum(v for _, v in b.receivables))}")
     for rule in dict.fromkeys(cfg["overlay"] for cfg in s["paper"]["portfolios"].values() if cfg.get("overlay")):
         lines.append(f"Thị trường ({rule}): {'trong thị trường' if overlay_in(rule, date, market) else 'ĐỨNG NGOÀI, giữ tiền'}")
     fills = [f for f in conn.execute("SELECT portfolio, side, symbol, shares, price, net_return FROM paper_fills "

@@ -64,13 +64,13 @@ def quarterly_metrics(fund: pd.DataFrame) -> pd.DataFrame:
     eq = f["equity"].where(f["equity"] > 0)
     yoy = f["ni"] - f["ni"].shift(4)
     out = pd.DataFrame({
-        "avail": f["public_date"] + pd.Timedelta(days=1), "ni_ttm": ni_ttm, "equity": eq,
+        "avail": f["public_date"].cummax() + pd.Timedelta(days=1), "ni_ttm": ni_ttm, "equity": eq,
         "roe": _div(ni_ttm, (eq + eq.shift(4)) / 2), "roa": _div(ni_ttm, f["assets"]),
         "gpa": _div(gp_ttm, f["assets"]), "ni_yoy_eq": _div(yoy, eq),
         "sue": _div(yoy, yoy.shift(1).rolling(8, min_periods=4).std()),
         "rev_growth": _div(rev_ttm, rev_ttm.shift(4)) - 1, "leverage": _div(f["assets"], eq),
     })
-    return out.dropna(subset=["avail"]).sort_values("avail")
+    return out.dropna(subset=["avail"]).sort_values("avail", kind="stable")
 
 
 def symbol_fund_factors(dates: pd.Series, fund: pd.DataFrame, mcap: pd.DataFrame | None) -> pd.DataFrame:
