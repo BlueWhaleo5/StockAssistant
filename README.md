@@ -1,5 +1,7 @@
 # StockAssistant
 
+[P35–P40 · Hiệu quả so với VN30 và giới hạn vốn](docs/RELATIVE.md)
+
 [P29–P34 · Kỳ nắm giữ, chi phí và độ ổn định](docs/FRONTIER.md)
 
 [P23–P28 · Khớp lệnh, hiệu chỉnh và kiểm định tiếp theo](docs/TRIALS.md)

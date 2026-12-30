@@ -132,10 +132,18 @@ def ranks_for(pred, name):
     return ordered.groupby("date").symbol.agg(list).to_dict()
 
 
-def replay(k, rule, market, quotes, ranks, allowed=None, exclude=(), *, exit_policy=None):
+def replay(k, rule, market, quotes, ranks, allowed=None, exclude=(), *, exit_policy=None, allocator=None, initial=None):
     cfg = settings(k)
+    if initial is not None:
+        if not np.isfinite(initial) or initial <= 0:
+            raise ValueError("Invalid initial cash")
+        cfg["capital"] = initial
     costs = cfg["costs"]
     book = Book("trial", cfg["capital"], k, cfg["rebalance"])
+    if allocator is not None:
+        if not rule.committed:
+            raise ValueError("Allocator requires committed orders")
+        book.lot_size = allocator.lot
     orders: dict[str, int] = {}
     journal, fills, attempts = [], [], []
     waiting = []
@@ -195,12 +203,12 @@ def replay(k, rule, market, quotes, ranks, allowed=None, exclude=(), *, exit_pol
             if not active:
                 waiting = []
             elif due:
-                waiting = list(book.to_buy)
+                waiting = list(book.to_buy) if allocator is None else allocator.pool(book, ranked)
             # Retry from the previous rebalance only while waiting for settlement.
             book.to_buy = [
                 s for s in waiting if s not in book.positions and (not rule.gate or s in allowed.get(date, set()))
             ]
-            orders = plan(book, day, rule, costs, scale)
+            orders = (plan if allocator is None else allocator.plan)(book, day, rule, costs, scale)
             waiting = waiting if book.receivables or book.to_sell else []
             book.to_buy = list(orders)
             book.budgets = {s: nav for s in orders}
