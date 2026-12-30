@@ -132,7 +132,7 @@ def ranks_for(pred, name):
     return ordered.groupby("date").symbol.agg(list).to_dict()
 
 
-def replay(k, rule, market, quotes, ranks, allowed=None, exclude=()):
+def replay(k, rule, market, quotes, ranks, allowed=None, exclude=(), *, exit_policy=None):
     cfg = settings(k)
     costs = cfg["costs"]
     book = Book("trial", cfg["capital"], k, cfg["rebalance"])
@@ -187,7 +187,10 @@ def replay(k, rule, market, quotes, ranks, allowed=None, exclude=()):
             raise ValueError("Missing forecast session")
         ranked = [s for s in ranks[date] if s not in exclude]
         due = book.session - book.last_rebalance >= book.rebalance or not book.was_in
-        book.decide(ranked, active)
+        if exit_policy is None:
+            book.decide(ranked, active)
+        else:
+            due = exit_policy.decide(book, date, ranked, active, due)
         if rule.committed:
             if not active:
                 waiting = []
