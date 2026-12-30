@@ -201,6 +201,30 @@ with tab_scan:
 
 # ---------------------------------------------------------------- nghiên cứu
 with tab_research:
+    runs = sorted((get_path("reports") / "validation").glob("*/validation.json"), reverse=True)
+    if runs:
+        st.subheader("Kiểm định lịch sử HOSE")
+        manifest = st.selectbox("Thí nghiệm", runs, format_func=lambda p: p.parent.name)
+        info = json.loads(manifest.read_text(encoding="utf-8"))
+        st.warning("Sàn giao dịch suy từ quý trước, giá đã điều chỉnh, thanh khoản mở cửa ước tính. Chỉ dùng nghiên cứu.")
+        st.caption(f"{info['start']} → {info['end']} · {info['symbols']} mã · {info['rows']:,} quan sát")
+        k = st.radio("Giới hạn danh mục", [1, 5], format_func=lambda n: f"{2*n} triệu đồng · {n} mã", horizontal=True)
+        table = pd.read_csv(manifest.parent / "metrics.csv").set_index("strategy")
+        subset = table.loc[table.k == k].sort_values("horizon")
+        st.dataframe(subset[["horizon", "cagr", "max_drawdown", "sharpe", "rank_ic", "excess_t", "dsr_run",
+                             "above", "below", "n_trades", "stale_marks"]].style.format(
+            {c: "{:.2%}" for c in ["cagr", "max_drawdown", "above", "below"]}, precision=3, na_rep="—"))
+        st.caption("above / below là lợi nhuận gộp theo trạng thái VN30 so với MA200 ở cuối phiên trước. "
+                   "excess_t kiểm tra chênh lệch lợi nhuận ngày so với VN30. dsr_run chỉ xét các cấu hình lần này.")
+        nav = pd.read_csv(manifest.parent / "nav.csv", index_col=0, parse_dates=True)
+        view = st.multiselect("So sánh với chỉ số", [*subset.index, "vn30", "vnindex"],
+                              default=["lightgbm_h10_k" + str(k), "vn30"])
+        if view:
+            st.line_chart(nav[view] - 1)
+            st.line_chart(nav[view] / nav[view].cummax() - 1)
+        with st.expander("Thông số và các kỳ kiểm định"):
+            st.json(info)
+        st.download_button("Tải kết quả kiểm định", (manifest.parent / "metrics.csv").read_bytes(), "metrics.csv")
     lab = get_path("reports") / "lab"
     paths = sorted(lab.glob("*/report.json"), key=lambda p: p.stat().st_mtime, reverse=True)
     if paths:
