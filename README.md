@@ -1,5 +1,7 @@
 # StockAssistant
 
+[Kiểm chứng cá nhân · 2–10 triệu đồng, tối đa một mã](docs/PERSONAL.md)
+
 [P35–P40 · Hiệu quả so với VN30 và giới hạn vốn](docs/RELATIVE.md)
 
 [P29–P34 · Kỳ nắm giữ, chi phí và độ ổn định](docs/FRONTIER.md)
