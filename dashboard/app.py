@@ -201,6 +201,48 @@ with tab_scan:
 
 # ---------------------------------------------------------------- nghiên cứu
 with tab_research:
+    trials = sorted((get_path("reports") / "reliability").glob("*/summary.json"), reverse=True)
+    if trials:
+        st.subheader("Độ tin cậy và chi phí giao dịch · P16–P22")
+        source = st.selectbox("Kỳ đánh giá", trials, format_func=lambda p: p.parent.name)
+        root = source.parent
+        info = json.loads(source.read_text())
+        st.caption(f"{info['sessions']} phiên từ {info['start']} đến {info['end']} · "
+                   "Giá điều chỉnh, thanh khoản mô phỏng. Đã dùng kỳ này để nghiên cứu nhiều cấu hình.")
+        slots_rel = st.radio("Số mã trong thử nghiệm", [1, 5], horizontal=True)
+        suffix = f"_k{slots_rel}"
+        stats_rel = pd.read_csv(root / "results.csv").set_index("strategy")
+        stats_rel = stats_rel[stats_rel.index.str.endswith(suffix)]
+        st.dataframe(stats_rel[["total_return", "cagr", "max_drawdown", "sharpe", "n_trades",
+                                "active", "blocked_sells"]].style.format(
+            {"total_return": "{:.2%}", "cagr": "{:.2%}", "max_drawdown": "{:.2%}",
+             "sharpe": "{:.2f}", "active": "{:.1%}"}))
+        series = pd.read_csv(root / "nav.csv", index_col=0, parse_dates=True)
+        visible = st.multiselect("So sánh NAV", list(stats_rel.index) + ["vn30", "vnindex"],
+                                 default=[n + suffix for n in ("baseline", "matched", "confidence")] + ["vn30"])
+        if visible:
+            st.line_chart(series[visible])
+        st.caption("matched và confidence cùng yêu cầu đủ lịch sử và đồng thuận. Chỉ confidence thêm ngưỡng 50%. "
+                   "Xác suất được đo trên ứng viên H60, khác tỷ lệ giao dịch thắng.")
+        report_files = {"Hiệu chỉnh xác suất": "calibration", "Kiểm tra dịch chuyển": "drift",
+                        "Lựa chọn nhóm biến": "selection", "Trọng số theo phiên": "dynamic_weights",
+                        "Chênh lệch theo khối": "paired", "Lệnh bán chờ": "sell_queues",
+                        "Độ nhạy khi bán một lô": "exit_stress"}
+        detail = st.selectbox("Chi tiết kiểm định", [n for n, f in report_files.items() if (root / f"{f}.csv").exists()])
+        detail_df = pd.read_csv(root / (report_files[detail] + ".csv"))
+        if "strategy" in detail_df:
+            detail_df = detail_df[detail_df.strategy.str.endswith(suffix)]
+        st.dataframe(detail_df)
+    shadows = sorted((get_path("reports") / "shadow").glob("*/summary.json"), reverse=True)
+    if shadows:
+        current_shadow = st.selectbox("Sổ mô phỏng song song", shadows, format_func=lambda p: p.parent.name)
+        meta = json.loads(current_shadow.read_text())
+        st.caption(f"Đến {meta['end']} · {meta['books']} sổ · {meta['sessions']} phiên sau mốc gốc · "
+                   f"{meta['active_sessions']} phiên qua bộ lọc thị trường · {meta['fills']} lượt khớp")
+        if not meta["fills"]:
+            st.warning("Chưa khớp lệnh nào để đánh giá khả năng chọn mã.")
+        else:
+            st.dataframe(pd.read_csv(current_shadow.parent / "results.csv"))
     studies = sorted((get_path("reports") / "robustness").glob("*/complete.json"), reverse=True)
     if studies:
         st.subheader("Kiểm định độ ổn định")
