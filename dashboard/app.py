@@ -201,6 +201,53 @@ with tab_scan:
 
 # ---------------------------------------------------------------- nghiên cứu
 with tab_research:
+    experiments = sorted((get_path("reports") / "trials").glob("*/summary.json"), reverse=True)
+    if experiments:
+        st.subheader("Khớp lệnh và hiệu chỉnh xác suất · P23–P28")
+        trial_meta = st.selectbox("Đợt thử nghiệm", experiments, format_func=lambda p: p.parent.name)
+        trial_root = trial_meta.parent
+        trial_info = json.loads(trial_meta.read_text())
+        st.caption(f"{trial_info['sessions']} phiên · {trial_info['strategies']} cấu hình · "
+                   f"{trial_info['source']} · Dữ liệu mô phỏng, đã dùng để nghiên cứu.")
+        k_trial = st.radio("Quy mô danh mục", [1, 5], horizontal=True)
+        group_trial = st.radio("Cửa sổ so sánh", ["Toàn kỳ", "Chung kỳ hiệu chỉnh"], horizontal=True)
+        tag_trial = f"_k{k_trial}"
+        scores_trial = pd.read_csv(trial_root / "results.csv").set_index("strategy")
+        scores_trial = scores_trial[scores_trial.index.str.endswith(tag_trial)]
+        full_trial = group_trial == "Toàn kỳ"
+        scores_trial = scores_trial[(scores_trial.start == trial_info["start"]) == full_trial]
+        st.caption("commit chốt mã và số lượng từ cuối phiên. omit1, omit3 chỉ đo độ nhạy sau khi đã biết kết quả."
+                   if full_trial else "Các sổ khởi tạo bằng tiền mặt cùng ngày. raw là xác suất gốc. "
+                   "matched yêu cầu đồng thuận và đủ lịch sử, không đặt ngưỡng xác suất.")
+        st.dataframe(scores_trial[["start", "total_return", "cagr", "sharpe", "max_drawdown",
+                                   "n_trades", "active", "blocked"]].style.format(
+            {**{c: "{:.2%}" for c in ["total_return", "cagr", "max_drawdown", "active"]}, "sharpe": "{:.2f}"}))
+        chosen_trial = st.multiselect("Đường NAV theo kỳ", list(scores_trial.index),
+                                      default=[n + tag_trial for n in (["baseline", "commit", "stop"] if full_trial
+                                                                       else ["same_start", "raw", "beta"])])
+        if chosen_trial:
+            nav_trial = pd.read_csv(trial_root / "nav.csv", index_col=0, parse_dates=True)
+            st.line_chart(nav_trial[chosen_trial].dropna())
+        files_trial = {"Khớp lệnh": "orders", "Hiệu chỉnh": "calibration", "Lãi lỗ theo mã": "attribution",
+                       "Theo năm": "annual", "Tuổi tín hiệu": "age", "Theo kỳ hạn": "horizons",
+                       "Kiểm định theo khối": "paired"}
+        detail_trial = st.selectbox("Phân tích P23–P27", list(files_trial))
+        data_trial = pd.read_csv(trial_root / (files_trial[detail_trial] + ".csv"))
+        if "strategy" in data_trial:
+            data_trial = data_trial[data_trial.strategy.isin(scores_trial.index)]
+        if "model" in data_trial:
+            data_trial = data_trial[data_trial.model == trial_info["models"][str(k_trial)]]
+            st.caption("Thống kê tín hiệu tính theo mô hình trên toàn bộ các quan sát đủ điều kiện.")
+        st.dataframe(data_trial)
+    snapshots = sorted((get_path("reports") / "registry").glob("*/*/manifest.json"), reverse=True)
+    if snapshots:
+        st.subheader("Phiên bản mô hình và sổ theo dõi")
+        manifest_trial = st.selectbox("Phiên bản và ngày chốt", snapshots,
+                                      format_func=lambda p: f"{p.parent.name} · {p.parent.parent.name[:12]}")
+        run_trial = json.loads(manifest_trial.read_text())
+        st.caption(f"{run_trial['definition']['mode']} · Từ {run_trial['definition']['origin']} · "
+                   f"{run_trial['sessions']} phiên · {run_trial['books']} sổ · {run_trial['fills']} lượt khớp")
+        st.dataframe(pd.read_csv(manifest_trial.parent / "results.csv")[["strategy", "closed", "status", "total_return"]])
     trials = sorted((get_path("reports") / "reliability").glob("*/summary.json"), reverse=True)
     if trials:
         st.subheader("Độ tin cậy và chi phí giao dịch · P16–P22")
