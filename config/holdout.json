@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "train_cutoff": "2026-10-30",
+  "test_start": "2026-11-02",
+  "test_end": "2026-12-31",
+  "train_years": 3,
+  "horizon": 60,
+  "seeds": [1, 2],
+  "ranker_k": 5,
+  "models": {"1": "ridge", "5": "ensemble"},
+  "capital_per_slot": 2000000,
+  "rebalance": 10,
+  "min_value": 1000000000,
+  "costs": {"fee_per_side":0.0015,"sell_tax":0.001,"min_hold_days":3,"cash_delay":3,"open_slippage":0.001},
+  "protocol": "Freeze parameters at cutoff. Use only labels matured by cutoff. Signal after cutoff close and each subsequent close with VN30 > MA200. Start in cash. Same Book as PR2. Compare net NAV and VN30 close normalized at cutoff. End at last available common date. No tuning.",
+  "pass": "positive net return, beat VN30, drawdown <= 10%, at least 60 test sessions and 10 closed positions per book. Otherwise inconclusive or fail. Never promote automatically.",
+  "history_fingerprint": "30354d530f607d469bab637734e28d688cc7c43ba69c780489d8f4820f0fd69b"
+}

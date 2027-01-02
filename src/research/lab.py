@@ -56,7 +56,9 @@ def evaluate_signal(pred: pd.DataFrame, name: str, h: int, k: int) -> dict:
     )
 
 
-def simulate(pred, name, h, settings, market, quotes, history, optimize=False):
+def simulate(pred, name, h, settings, market, quotes, history, optimize=False, *, budget_rule=None):
+    if optimize and budget_rule is not None:
+        raise ValueError("Choose one allocation rule")
     capital, k = settings["capital"], settings["k"]
     book = Book(name, capital, k, settings["rebalance"], buffer=2)
     costs = settings["costs"]
@@ -92,6 +94,9 @@ def simulate(pred, name, h, settings, market, quotes, history, optimize=False):
         symbols = [] if ranked is None else ranked.symbol.tolist()
         due = book.session - book.last_rebalance >= book.rebalance or not book.was_in
         book.decide(symbols, bool(overlay.at[date]))
+        if budget_rule is not None and due and book.to_buy:
+            book.budgets = budget_rule(book, nav, bars, history.loc[:date].tail(60), costs)
+            book.to_buy = list(book.budgets)
         if optimize and due and book.to_buy and ranked is not None:
             # Constrain the optimizer to new slots. Existing buffered positions are left intact.
             remaining = set(book.positions) - set(book.to_sell)
