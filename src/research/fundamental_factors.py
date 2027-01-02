@@ -76,7 +76,8 @@ def quarterly_metrics(fund: pd.DataFrame) -> pd.DataFrame:
 def symbol_fund_factors(dates: pd.Series, fund: pd.DataFrame, mcap: pd.DataFrame | None) -> pd.DataFrame:
     """Yếu tố cơ bản cho các ngày `dates` của một mã (báo cáo mới nhất có avail ≤ ngày đó)."""
     q = quarterly_metrics(fund)
-    d = pd.DataFrame({"date": pd.to_datetime(dates).sort_values().values})
+    q["avail"] = q["avail"].astype("datetime64[ns]")
+    d = pd.DataFrame({"date": pd.to_datetime(dates).astype("datetime64[ns]").sort_values().values})
     out = pd.merge_asof(d, q, left_on="date", right_on="avail", direction="backward")
     stale = (out["date"] - out["avail"]).dt.days > STALE_DAYS
     out.loc[stale, [c for c in q.columns if c != "avail"]] = np.nan

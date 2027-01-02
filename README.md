@@ -1,5 +1,7 @@
 # StockAssistant
 
+[Hướng dẫn kiểm định lịch sử với mã từng rời sàn, dòng tiền và báo cáo quý](docs/HISTORICAL_VALIDATION.md)
+
 Nền tảng nghiên cứu định lượng cổ phiếu Việt Nam (HOSE). Mô hình chính xếp hạng lợi nhuận tương đối 10 phiên. Điểm xếp hạng không phải xác suất tăng giá. Pipeline cuối ngày chạy sổ giả lập, có thể gửi báo cáo qua các kênh đã cấu hình.
 
 ## Phòng nghiên cứu

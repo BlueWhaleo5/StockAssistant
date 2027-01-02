@@ -146,6 +146,10 @@ def cached(settings: dict) -> pd.DataFrame:
     from src.research.run import load_inputs
 
     inp = load_inputs(settings)
+    return adapt_history(inp)
+
+
+def adapt_history(inp: dict) -> pd.DataFrame:
     if "target" not in inp:
         raise ValueError("Thiếu VN30 trong data/raw")
     index = inp["index"].set_index("date").close.rename("vnindex")
@@ -160,7 +164,7 @@ def cached(settings: dict) -> pd.DataFrame:
         extremes = f[PRICES]
         f["high"] = extremes.max(axis=1)
         f["low"] = extremes.min(axis=1)
-        parts.append(f.assign(symbol=symbol, split=1.0, dividend=0.0, pay_date=pd.NaT, eligible=1))
+        parts.append(f.assign(symbol=symbol, split=1.0, dividend=0.0, pay_date=pd.NaT, eligible=f.get("eligible", 1)))
     out = pd.concat(parts, ignore_index=True)
     out = out[out.date.isin(inp["calendar"])].join(index, on="date").join(target, on="date")
     return out

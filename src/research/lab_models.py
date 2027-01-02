@@ -18,7 +18,7 @@ from src.research.lab_data import SLOW
 def forecast(frame: pd.DataFrame, h: int, years: int, seeds: list[int], k: int) -> tuple:
     d = frame.sort_values(["date", "symbol"]).reset_index(drop=True)
     ret = f"ret_fwd_{h}"
-    columns = FEATURES + FACTOR_NAMES
+    columns = FEATURES + FACTOR_NAMES + [c for c in ("fnet_20", "order_imb_5") if c in d]
     slow = h >= 20 and set(SLOW).issubset(d.columns) and d[SLOW].notna().any().any()
     if slow:
         columns = columns + SLOW

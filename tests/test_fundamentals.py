@@ -64,3 +64,10 @@ def test_banks_without_revenue():
     f = _fund(8).assign(revenue=0.0, gross_profit=0.0)
     q = quarterly_metrics(f)
     assert q["gpa"].isna().all() and q["rev_growth"].isna().all() and q["roe"].notna().any()
+
+
+def test_microsecond_history_with_nanosecond_statements():
+    f = _fund(8)
+    dates = pd.Series(pd.bdate_range("2022-02-01", periods=2)).astype("datetime64[us]")
+    out = symbol_fund_factors(dates, f, None)
+    assert out.roa.notna().all()

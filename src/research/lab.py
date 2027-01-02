@@ -62,7 +62,8 @@ def simulate(pred, name, h, settings, market, quotes, history, optimize=False):
     costs = settings["costs"]
     overlay = market.vn30 > market.vn30.rolling(200).mean()
     calendar = market.index[market.index >= pred.date.min()]
-    ranks = {d: g.sort_values([name, "symbol"], ascending=[False, True]) for d, g in pred.groupby("date")}
+    ordered = pred.sort_values(["date", name, "symbol"], ascending=[True, False, True])
+    ranks = dict(iter(ordered.groupby("date", sort=False)))
     # Only use matured, previously out-of-sample scores to estimate excess return by decile.
     ret = f"ret_fwd_{h}"
     bins = np.ceil(pred.groupby("date")[name].rank(pct=True) * 10).astype(int)
