@@ -201,6 +201,49 @@ with tab_scan:
 
 # ---------------------------------------------------------------- nghiên cứu
 with tab_research:
+    frontiers = sorted((get_path("reports") / "frontier").glob("*/summary.json"), reverse=True)
+    if frontiers:
+        st.subheader("Kỳ nắm giữ và chi phí · P29–P34")
+        front_meta = st.selectbox("Bộ kết quả P29–P34", frontiers, format_func=lambda p: p.parent.name)
+        front_root = front_meta.parent
+        front_info = json.loads(front_meta.read_text())
+        st.caption(f"{front_info['configs']} cấu hình · {front_info['executions']} lượt theo chi phí · "
+                   f"{front_info['restarts']} lượt khởi tạo lại · giá điều chỉnh và thanh khoản mô phỏng")
+        fk = st.radio("Số mã tối đa P29–P34", [1, 5], horizontal=True)
+        front_table = pd.read_csv(front_root / "results.csv").set_index("strategy")
+        front_table = front_table[front_table.index.str.endswith(f"_k{fk}")]
+        origin = st.radio("Ngày khởi tạo bằng tiền mặt", sorted(front_table.start.unique()), horizontal=True)
+        front_table = front_table[front_table.start == origin]
+        st.caption("commit là P24. cost chỉ đổi mã khi mức lợi nhuận tăng thêm ước tính đủ bù chi phí, "
+                   "với ngoại lệ cho mã rơi khỏi nhóm 6k." if origin == front_info["start"] else
+                   "matched là P24 cùng ngày khởi tạo. eligible giới hạn nhóm ứng viên P31. "
+                   "meta áp dụng thêm ngưỡng xác suất 50%.")
+        st.dataframe(front_table[["total_return", "sharpe", "max_drawdown", "n_trades", "median_hold",
+                                  "cost_rate"]].style.format({"total_return": "{:.2%}", "sharpe": "{:.2f}",
+                                                            "max_drawdown": "{:.2%}", "cost_rate": "{:.2%}"}))
+        curves_front = pd.read_csv(front_root / "nav.csv", index_col=0, parse_dates=True)
+        plot_front = st.multiselect("NAV theo chiến lược", list(front_table.index),
+                                    default=([f"{n}_k{fk}" for n in ("commit", "fixed20", "cost")]
+                                             if origin == front_info["start"] else list(front_table.index)))
+        if plot_front:
+            st.line_chart(curves_front[plot_front].dropna())
+        tables_front = {"Chi phí mỗi chiều": "stress", "Theo năm": "annual", "Kiểm định chênh lệch": "paired",
+                        "Rủi ro Monte Carlo": "monte_carlo", "Tín hiệu giá": "factor_tests",
+                        "Lọc lệnh 20 phiên": "meta", "Trạng thái VN30": "regimes",
+                        "Khởi tạo lại 250 phiên": "restart_summary"}
+        view_front = st.selectbox("Chi tiết P29–P34", list(tables_front))
+        table_front = tables_front[view_front]
+        df_front = pd.read_csv(front_root / (table_front + ".csv"))
+        if table_front == "restart_summary":
+            st.caption("Khởi tạo lại bằng tiền mặt theo lịch cố định, dùng chung cho cả hai ngày khởi tạo ở trên.")
+            df_front = df_front[df_front.strategy.str.endswith(f"_k{fk}")]
+        elif table_front == "meta":
+            df_front = df_front[df_front.model.isin(["ridge", "expanded"] if fk == 1 else ["ensemble", "expanded_mix"])]
+        elif table_front not in ("factor_tests", "regimes"):
+            df_front = df_front[df_front.strategy.isin(front_table.index)]
+        if table_front == "monte_carlo":
+            st.caption("Tái lấy mẫu 250 phiên từ lịch sử. Tần suất lỗ mô phỏng không dự báo xác suất lỗ thực tế.")
+        st.dataframe(df_front)
     experiments = sorted((get_path("reports") / "trials").glob("*/summary.json"), reverse=True)
     if experiments:
         st.subheader("Khớp lệnh và hiệu chỉnh xác suất · P23–P28")
